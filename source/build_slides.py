@@ -63,315 +63,125 @@ def cols(*columns):
     return ("cols", list(columns))
 
 
-SLIDES = [
-    {"kind": "title"},
-    {
-        "section": "Tổng quan",
-        "title": "Các hệ thống đã triển khai",
-        "rows": [table(
-            ["Hệ thống", "Công việc thực hiện", "Kết quả đã kiểm tra"],
-            [
-                ["VSEF lakehouse (nghiên cứu)", "Pipeline OHLCV 5 thị trường trên Spark/Parquet",
-                 "[RUN] 11.8M dòng, 253 mã; dựng lại 12.1M dòng trong 121 s"],
-                ["VNFinLake (đồ án Cloud)", "Data lake trên AWS: S3, DynamoDB, Step Functions, collector",
-                 "[RUN] P95 5.75 s tới S3; đã gỡ tài nguyên ngày 07/12/2026"],
-                ["MarketLab VN30 (đồ án CSDL)", "SQL Server 2025: 13 bảng, trigger, stored procedure",
-                 "[RUN] 28,097 dòng giá, 0 xung đột, 208 s"],
-                ["Pipeline tin tức", "8 provider adapter, canonical schema, replay",
-                 "[RUN] 2,825 thô còn 2,810; replay đúng hash"],
-                ["Decay ledger", "Ledger SQLite khoá chính xác, upsert theo composite key",
-                 "[TEST] 19.9M dòng; 91/91 kiểm tra đạt"],
-                ["H5 và ICUE", "Cổng tái lập và kiểm tra leakage",
-                 "[TEST] 33 test; 21.1M dòng, 0 vi phạm"],
-            ],
-            [0.24, 0.37, 0.39], dense=True,
-        )],
-        "takeaway": "Đã quản lý bảng 11.8 triệu dòng và đối chiếu file 19.9 triệu dòng. Chưa thử ở quy mô 1 tỷ.",
-        "source": "Nguồn số liệu: `evidence/PART2_EVIDENCE_BASE_EN.md`.",
-    },
-    {
-        "section": "Câu hỏi 1",
-        "title": "MarketLab: thiết kế cơ sở dữ liệu",
-        "rows": [
-            table(
-                ["Bảng (MarketLab)", "Khoá và ràng buộc", "Quyết định kỹ thuật"],
-                [
-                    ["`DailyPrice`", "PK (DatasetId, StockId, TradeDate); FK tới `TradingDay`; CHECK OHLC",
-                     "Index (DatasetId, TradeDate, StockId) `INCLUDE` Close, Volume"],
-                    ["`IndexMembership`", "PK (IndexId, StockId, ValidFrom); trigger chống chồng khoảng",
-                     "Lịch sử thành viên theo khoảng hiệu lực"],
-                    ["`Stock`", "UNIQUE (MarketId, Ticker)", "Ticker không duy nhất toàn cục"],
-                    ["`Prediction`", "PK (RunId, StockId, OriginDate); FK tới `ForecastOrigin`",
-                     "Migration tách `TargetDate` để đạt 3NF, từ chối nếu dữ liệu mơ hồ"],
-                ],
-                [0.20, 0.42, 0.38],
-            ),
-            items(
-                "[IMPL] 13 bảng, 10 guard trigger, 4 secondary index, 4 stored procedure.",
-                "[TEST] 44 ca SQL và 16 truy vấn nghiệp vụ đạt; hash 13 bảng không đổi trước và sau.",
-            ),
-        ],
-        "takeaway": "Database kiểm soát khoá, giá trị và quan hệ ngay khi ghi dữ liệu.",
-        "source": "MarketLab `sql/01`, `02`, `06`; biên bản kiểm thử sản phẩm. Đồ án môn Hệ quản trị CSDL.",
-    },
-    {
-        "section": "Câu hỏi 1",
-        "title": "VSEF: pipeline dữ liệu giá trên Spark",
-        "rows": [
-            ("flow", [
-                ("Nguồn", "File local, Yahoo, vnstock, PSE; 1,429 file được quét"),
-                ("Validate", "Spark: loại OHLCV sai; dedupe theo khoá logic"),
-                ("Lưu theo partition", "Parquet theo market / timeframe / symbol"),
-                ("Publish", "Đổi thư mục bảng; manifest cho từng file"),
-            ], ("Lần chạy gần nhất",
-                "556 file thành công, 873 bỏ qua, 0 lỗi; đọc 18,122,374 dòng, chuẩn hoá 12,100,363 dòng trong 121 s.")),
-            items(
-                "[RUN] Bảng hiện tại: 11,802,020 dòng, 403 file Parquet, 177 MiB, 253 mã, 5 thị trường.",
-                "[IMPL] Schema cố định, mỗi dòng giữ `source`, `ingestion_run_id`, `created_at`, `updated_at`.",
-                "[LIMIT] Xoá rồi đổi tên thư mục: có thể gián đoạn khi tiến trình dừng giữa chừng.",
-            ),
-        ],
-        "takeaway": "Lưu dạng cột còn khoảng 15.7 byte/dòng; partition path giúp chỉ đọc phần cần thiết.",
-        "source": "`spark_ingest.py`, `spark_schema.py`; bảng `ingestion_runs`; lakehouse `ohlcv_current`.",
-    },
-    {
-        "section": "Câu hỏi 1",
-        "title": "Insert: chạy lại mà không tạo dữ liệu trùng",
-        "rows": [cols(
-            (0.52, [head("Đã làm"), items(
-                "[RUN] Backfill vào SQL Server: chèn 27,317, giữ nguyên 780, 0 xung đột (956 phiên × 30 mã).",
-                "[IMPL] Procedure khoá `UPDLOCK, HOLDLOCK`: trùng giá trị thì bỏ qua, khác giá trị thì báo lỗi.",
-                "[IMPL] S3: tên batch từ content hash, ghi với `IfNoneMatch=\"*\"`, kiểm tra SHA-256.",
-                "[TEST] Upsert theo composite key, lô 65,536 dòng, đối chiếu 19.9M dòng.",
-            )]),
-            (0.45, [head("Khi mở rộng (chưa kiểm thử)"), items(
-                "[NEXT] Xem xét bulk insert theo từng partition.",
-                "[NEXT] Đo chi phí duy trì index khi nạp dữ liệu.",
-                "[LIMIT] 121 s và 208 s là kết quả ở quy mô đã chạy.",
-            )]),
-        )],
-        "takeaway": "Đã kiểm tra việc nạp lại và xử lý dữ liệu trùng.",
-        "source": "MarketLab `sql/06`, báo cáo backfill; VNFinLake `live/archive.py`; báo cáo kiểm tra ledger.",
-    },
-    {
-        "section": "Câu hỏi 1",
-        "title": "Update: lưu phiên bản và kiểm soát lần ghi",
-        "rows": [cols(
-            (0.52, [head("Đã làm"), items(
-                "[IMPL] Membership SCD-2: 2,096 sự kiện; bảng khoảng hiệu lực từ 2,010 (v5) lên 2,670 dòng (v7).",
-                "[IMPL] Một transaction DynamoDB kiểm tra owner, fence, thời hạn lease và generation của pointer.",
-                "[TEST] 10 vòng × 12 tiến trình: mỗi vòng 1 tiến trình giành lease; 0 lần ghi của chủ cũ được nhận.",
-                "Phạm vi: bảng tạm cô lập, không gọi Lambda đã triển khai.",
-            )]),
-            (0.45, [head("Delete ở quy mô lớn (chưa triển khai)"), table(
-                ["Phương án cho 1B", "Đánh đổi"],
-                [
-                    ["DROP partition (theo thời gian)", "Cần kiểm tra đúng phạm vi xoá"],
-                    ["Bulk DELETE", "WAL, dead tuple, vacuum"],
-                    ["Soft delete và dọn dữ liệu", "Mọi truy vấn phải lọc"],
-                ],
-                [0.52, 0.48],
-            ), items("[LIMIT] Chưa đo chi phí xoá trên dữ liệu lớn.")]),
-        )],
-        "takeaway": "Trong dữ liệu nghiên cứu, em giữ lịch sử thay đổi để kiểm tra lại kết quả.",
-        "source": "VNFinLake `pipeline/state.py`, biên bản V5; bảng point-in-time; PostgreSQL §5.13, §24.1.",
-    },
-    {
-        "section": "Câu hỏi 1",
-        "title": "Query: index, partition và lỗi định danh",
-        "rows": [
-            cols(
-                (0.49, [head("Đã làm"), items(
-                    "[IMPL] Covering index cho truy vấn theo phiên, không phải quay lại bảng gốc.",
-                    "[IMPL] Partition path market / timeframe / symbol để prune.",
-                    "[TEST] 0 nhóm trùng theo (symbol, timeframe, datetime, source) trên 11.8M dòng.",
-                )]),
-                (0.49, [head("Vấn đề phát hiện trong dữ liệu"), items(
-                    "`SCC` là Semirara (PSE) và Siam Cement (SET).",
-                    "[LIMIT] Khoá dedupe của lakehouse chưa có market; hiện hai mã này khác source nên còn đủ.",
-                    "[NEXT] Thêm market vào khoá logic và viết test va chạm ticker.",
-                )]),
-            ),
-            items(
-                "[LIMIT] Chưa đo hiệu năng truy vấn ở quy mô 1 tỷ dòng.",
-            ),
-        ],
-        "takeaway": "Trong mẫu 5 thị trường, 1,023 cặp mã-ngày bị trùng nếu bỏ thông tin sàn.",
-        "source": "`spark_schema.py`; MarketLab `sql/02`; PostgreSQL §11.9, §7.6, §65.5.",
-    },
-    {
-        "section": "Câu hỏi 1",
-        "title": "Quy mô 1 tỷ: những vấn đề cần kiểm tra",
-        "rows": [
-            table(
-                ["Thao tác", "Điểm nghẽn dự kiến", "Đã có", "Chưa đo ở 1 tỷ"],
-                [
-                    ["Bulk insert", "Index write, WAL", "121 s cho 12.1M dòng (một máy)", "Rows/s mỗi partition"],
-                    ["Point read", "Hot partition, random I/O", "Covering index", "Latency P95"],
-                    ["Range scan", "Planning, bộ nhớ", "403 file, partition path", "Thời gian theo cỡ dải"],
-                    ["Sửa dữ liệu", "Bloat, ghi lại file", "Append, pointer", "Chi phí ghi lại 1 partition"],
-                    ["Delete", "Vacuum, bản sao", "Chưa làm", "Thời gian xoá 1 entity"],
-                ],
-                [0.17, 0.26, 0.31, 0.26],
-            ),
-            para("**Giả định tải:** bảng fact 10⁹ dòng, 100–300 B/dòng, chủ yếu append, đọc theo entity và thời gian. "
-                 "Chưa thực nghiệm ở quy mô này."),
-        ],
-        "takeaway": "Kết quả hiện có chỉ là cơ sở để thiết kế và kiểm thử quy mô lớn hơn.",
-        "source": "Kết quả đo: lakehouse và MarketLab; phần 1 tỷ dòng là phân tích thiết kế.",
-    },
-    {
-        "section": "Câu hỏi 2",
-        "title": "Crawling: các lỗi đã gặp và xử lý",
-        "rows": [
-            table(
-                ["Lần chạy", "Kết quả thực tế"],
-                [
-                    ["Giá PSEi: 30 mã, 90 lần thử", "0 dòng dùng được: 49 rỗng, 30 không map được mã, 11 HTTP 404"],
-                    ["Tin tức: 8 provider adapter", "3 có dữ liệu, 2,810 dòng canonical; SET và Bursa trả HTTP 403"],
-                    ["Ba lần chạy tin trực tiếp", "3,049 / 3,049 / 2,810: lỗi IDX tạm thời mất 239 dòng, được gắn cờ"],
-                    ["Replay từ raw snapshot", "Đúng 2,810 dòng, cùng hash, 0 lần gọi mạng"],
-                ],
-                [0.32, 0.68],
-            ),
-            items(
-                "[IMPL] Chín mã trạng thái: rỗng, rate-limited, bị chặn, không map được, không sẵn sàng là khác nhau.",
-                "[IMPL] Network smoke test trước khi quy lỗi cho provider.",
-                "[LIMIT] Chưa thử với số lượng nguồn lớn hơn.",
-            ),
-        ],
-        "takeaway": "Kết quả thu thập rỗng được phân loại và ghi rõ nguyên nhân.",
-        "source": "Báo cáo crawl EOD; báo cáo provider news v1.1, manifest và capability matrix.",
-    },
-    {
-        "section": "Câu hỏi 2",
-        "title": "VNFinLake: thu thập dữ liệu trực tiếp trên AWS",
-        "rows": [
-            ("flow", [
-                ("Nhà cung cấp", "DNSE: websocket và REST, 30 mã VN30"),
-                ("Collector", "Micro-batch, journal các batch chưa xác nhận"),
-                ("S3", "Raw bất biến theo ngày và giờ, kiểm tra SHA-256"),
-                ("Phục vụ", "DynamoDB giữ lease, pointer; API và dashboard"),
-            ], ("Phạm vi", "đồ án môn học trên AWS; tài nguyên đã được gỡ ngày 07/12/2026.")),
-            items(
-                "[RUN] Provider → S3: P95 5.75 s trên 36,586 sự kiện (một phiên chiều, 02/12/2026).",
-                "[RUN] 48,620 quan sát ngày; 703,868 nến trong phiên ở sáu khung.",
-                "[RUN] EOD theo lịch 04/12: thành công sau 35.2 phút, 30 dòng giá mới, 1,792 bản ghi dự báo.",
-                "[LIMIT] Ít lần quan sát, chưa nói được độ tin cậy dài hạn; không có SLA.",
-            ),
-        ],
-        "takeaway": "Đã triển khai và đo trên AWS trong phạm vi đồ án.",
-        "source": "VNFinLake: báo cáo độ trễ V4, nghiệm thu V5, shutdown manifest.",
-    },
-    {
-        "section": "Câu hỏi 2",
-        "title": "Rate limit và kiểm thử phục hồi",
-        "rows": [cols(
-            (0.52, [head("Đã làm và kiểm thử"), items(
-                "[IMPL] Giãn request có jitter; exponential backoff.",
-                "[IMPL] Giữ chỗ lượt gọi trong DynamoDB, 10.1 s mỗi nguồn, vì limiter cục bộ bị tiến trình thứ hai vượt qua.",
-                "[TEST] Ngắt kết nối giả lập: phục hồi 111 s, 0 bản trùng.",
-                "[TEST] Restore 2,563 object (214 MB) trong không gian cô lập, tổng 78 s.",
-            )]),
-            (0.45, [head("Những phần chưa kiểm chứng"), items(
-                "[LIMIT] Chưa đo số sự kiện bị mất khi ngắt.",
-                "[LIMIT] Journal trên bộ nhớ tạm của container.",
-                "[LIMIT] 18 alarm, 0 subscriber xác nhận.",
-                "[LIMIT] Restore cùng region, không phải DR.",
-            )]),
-        )],
-        "takeaway": "Không né quota bằng cách xoay danh tính, key hay IP; chạy chậm lại.",
-        "source": "`rate_limit.py`, `live/state.py`; biên bản V5; RFC 6585.",
-    },
-    {
-        "section": "Câu hỏi 2",
-        "title": "Quản lý chất lượng và nguồn dữ liệu",
-        "rows": [cols(
-            (0.49, [head("Chất lượng dữ liệu"), items(
-                "[IMPL] Capability matrix theo provider; ngày không có giờ thì không bịa giờ.",
-                "[RUN] Volume PSE EDGE là giá trị giao dịch: 39,967 dòng để NULL.",
-                "[RUN] Tin: xoá 15 bản trùng, 1,019 tiêu đề lặp chỉ gắn cờ.",
-                "[IMPL] Đăng lại từ cùng wire không tính là nguồn độc lập.",
-                "[IMPL] Chỉ có ticker và sàn thì giữ `UNRESOLVED`.",
-            )]),
-            (0.49, [head("Quyền và kiểm soát"), items(
-                "[RUN] Gặp HTTP 403 thì dừng; không vượt login, CAPTCHA, paywall.",
-                "[IMPL] Pipeline tin chỉ giữ metadata và hash.",
-                "[IMPL] Ghi tình trạng giấy phép theo nguồn; còn nguồn chưa xác minh.",
-                "[LIMIT] `robots.txt` kiểm tra thủ công; RFC 9309: không phải sự cho phép.",
-            )]),
-        )],
-        "takeaway": "Giữ dữ liệu chưa xác minh ở trạng thái riêng, không tự suy diễn.",
-        "source": "`final_data_verification.json`; audit news v1.1–v1.6; `provider_authorization.py`.",
-    },
-    {
-        "section": "Đóng góp và kết luận",
-        "title": "Kiểm soát dữ liệu và kết quả nghiên cứu",
-        "rows": [table(
-            ["Bài toán", "Cách giải quyết", "Kết quả kiểm chứng"],
-            [
-                ["Survivorship và look-ahead bias", "Dựng lại thành viên chỉ số theo thời điểm; không coi ticker là định danh",
-                 "2,670 khoảng hiệu lực (v7); trường hợp chưa rõ giữ `UNRESOLVED`"],
-                ["Kết quả có chạy lại được không?", "H5: khoá đầu vào, hai cổng kiểm tra",
-                 "33 test đạt; 1,135,876 dòng panel khớp"],
-                ["Leakage theo thời gian", "ICUE: temporal guard trên file dự báo",
-                 "21,106,094 dòng, 0 vi phạm"],
-                ["Bảng số trong báo cáo", "Tính lại từ dự báo đã giao",
-                 "2,160 giá trị, sai lệch tối đa 1.11e-16"],
-                ["Đối chiếu dữ liệu lớn", "Ledger trên đĩa thay cho dictionary trong RAM",
-                 "19.9M và 6.6M dòng; 91/91 đạt"],
-            ],
-            [0.25, 0.40, 0.35], dense=True,
-        ), items("[LIMIT] ICUE kiểm tra lại byte và số từ dự báo đã giao; chưa chạy lại toàn bộ huấn luyện.")],
-        "takeaway": "Có hash và manifest để truy lại nguồn và từng lần chạy.",
-        "source": "H5 `execution_summary.json`; báo cáo xác minh ICUE; báo cáo kiểm tra ledger.",
-    },
-    {
-        "section": "Đóng góp và kết luận",
-        "title": "Kết luận và khai báo sử dụng AI",
-        "rows": [
-            cols(
-                (0.49, [head("Kinh nghiệm đã tích luỹ"), items(
-                    "Thiết kế schema, khoá và ràng buộc.",
-                    "Pipeline idempotent, có manifest và replay.",
-                    "Lease, fencing, pointer cho publish an toàn.",
-                    "Phân loại lỗi và nói rõ giới hạn.",
-                )]),
-                (0.49, [head("Phạm vi chưa kiểm chứng"), items(
-                    "Chưa benchmark 1 tỷ dòng.",
-                    "Chưa bổ sung market vào khoá dedupe.",
-                    "Chưa kiểm thử publish nguyên tử cho lakehouse.",
-                    "Chưa kiểm thử khôi phục khác region.",
-                )]),
-            ),
-            para("**Sử dụng AI.** OpenAI Codex và Hermes Agent (DeepSeek) hỗ trợ viết code, tài liệu và soạn slide. "
-                 "Anthropic Claude Code hỗ trợ rà soát, đối chiếu số liệu với nguồn, viết lại, soạn lời thuyết trình, "
-                 "dịch sang tiếng Việt và dàn trang. ChatGPT hỗ trợ chỉnh ngôn ngữ. Em kiểm tra và chịu trách nhiệm về kết quả."),
-        ],
-        "takeaway": "Đã triển khai và kiểm chứng nhiều hệ thống trên dữ liệu nghiên cứu thực tế.",
-        "source": "Tài liệu PostgreSQL, Spark, AWS S3, DynamoDB; RFC 9309, RFC 6585. `references/REFERENCES.md`.",
-    },
-]
+SLIDES = [{'kind': 'title'},
+ {'section': 'Quản lý dữ liệu',
+  'title': 'Em dùng dữ liệu giá để làm gì?',
+  'rows': [('head', 'Nghiên cứu trên 5 thị trường'),
+           ('para', 'VSEF tập hợp khoảng 11,8 triệu dòng giá của 253 mã.'),
+           ('head', 'Làm việc với từng mã'),
+           ('para', 'Trong MarketLab, em lưu giá theo ngày để tra cứu và đối chiếu với dự báo.')],
+  'takeaway': 'Làm sao biết một dòng giá thuộc đúng công ty?',
+  'source': 'Nguồn số liệu: `evidence/PART2_EVIDENCE_BASE_EN.md`.'},
+ {'section': 'Quản lý dữ liệu',
+  'title': 'Một mã SCC, hai công ty',
+  'rows': [('head', 'Philippines · Sàn PSE'),
+           ('para', 'SCC là mã của Semirara.'),
+           ('head', 'Thái Lan · Sàn SET'),
+           ('para', 'SCC là mã của Siam Cement.')],
+  'takeaway': 'Nếu bỏ thông tin sàn, có 1.023 cặp mã và ngày dễ bị nhầm trong mẫu.',
+  'source': '`spark_schema.py`; MarketLab `sql/02`; PostgreSQL §11.9, §7.6, §65.5.'},
+ {'section': 'Quản lý dữ liệu',
+  'title': 'MarketLab phân biệt hai cổ phiếu thế nào?',
+  'rows': [('head', 'Khi thêm cổ phiếu'),
+           ('para', 'Em dùng cả thị trường và mã giao dịch để xác định cổ phiếu.'),
+           ('head', 'Khi lưu giá'),
+           ('para', 'Mỗi cổ phiếu có một mã nội bộ. Bảng giá dùng mã này để liên kết với đúng cổ phiếu.')],
+  'takeaway': 'Hai công ty cùng mã SCC vẫn có thể có hai lịch sử giá riêng.',
+  'source': 'MarketLab `sql/01`, `02`, `06`; biên bản kiểm thử sản phẩm. Đồ án môn Hệ quản trị CSDL.'},
+ {'section': 'Quản lý dữ liệu',
+  'title': 'Nạp cùng một tệp hai lần thì sao?',
+  'rows': [('head', 'Nếu giá giống lần trước'),
+           ('para', 'MarketLab bỏ qua dòng đã có để tránh lưu hai lần.'),
+           ('head', 'Nếu giá khác lần trước'),
+           ('para', 'Hệ thống báo lỗi để em kiểm tra lại trước khi thay đổi dữ liệu.')],
+  'takeaway': 'Chạy lại sau sự cố vẫn cần kiểm tra cả giá trị của từng dòng.',
+  'source': 'MarketLab `sql/06`, báo cáo backfill; VNFinLake `live/archive.py`; báo cáo kiểm tra ledger.'},
+ {'section': 'Quản lý dữ liệu',
+  'title': 'Khi danh sách cổ phiếu thay đổi',
+  'rows': [('head', 'Câu hỏi khi làm nghiên cứu'),
+           ('para', 'Vào ngày em đang phân tích, những mã nào thuộc rổ chỉ số?'),
+           ('head', 'Cách em lưu lịch sử'),
+           ('para', 'Em lưu khoảng thời gian mỗi mã có mặt trong rổ để tra lại theo ngày.')],
+  'takeaway': 'Danh sách hôm nay có thể khác danh sách của năm trước.',
+  'source': 'VNFinLake `pipeline/state.py`, biên bản V5; bảng point-in-time; PostgreSQL §5.13, §24.1.'},
+ {'section': 'Quản lý dữ liệu',
+  'title': 'Nếu bảng giá có một tỷ dòng',
+  'rows': [('head', 'Thêm và sửa dữ liệu'),
+           ('para',
+            'Em sẽ nạp theo lô, kiểm tra dòng trùng và đo xem việc cập nhật có làm các lượt ghi khác phải '
+            'chờ.'),
+           ('head', 'Xóa và tra cứu'),
+           ('para', 'Em sẽ thử chia dữ liệu theo tháng và tạo chỉ mục theo mã, ngày để tra cứu.')],
+  'takeaway': 'Đây là phương án em đề xuất. Em chưa chạy thử trên một tỷ dòng.',
+  'source': 'Kết quả đo: lakehouse và MarketLab; phần 1 tỷ dòng là phân tích thiết kế.'},
+ {'section': 'Quản lý dữ liệu',
+  'title': 'Em sẽ thử với những truy vấn nào?',
+  'rows': [('head', 'Tra lịch sử một cổ phiếu'),
+           ('para', 'Lấy giá của SCC trên sàn SET trong một năm.'),
+           ('head', 'So sánh cả thị trường'),
+           ('para', 'Lấy giá đóng cửa của tất cả cổ phiếu trên một sàn trong cùng ngày.')],
+  'takeaway': 'Em sẽ so thời gian đọc và ghi trước và sau khi thêm chỉ mục.',
+  'source': 'Kết quả đo: lakehouse và MarketLab; phần 1 tỷ dòng là phân tích thiết kế.'},
+ {'section': 'Thu thập dữ liệu',
+  'title': '90 lần lấy giá, không có dòng nào dùng được',
+  'rows': [('head', 'Lần thu thập 30 mã thuộc PSEi'),
+           ('para', '49 lượt trả về dữ liệu rỗng. 30 lượt không tìm được mã tương ứng ở nguồn.'),
+           ('head', '11 lượt còn lại'),
+           ('para', 'Máy chủ báo không tìm thấy địa chỉ được yêu cầu, tức lỗi HTTP 404.')],
+  'takeaway': 'Mỗi nguyên nhân cần một cách kiểm tra khác nhau.',
+  'source': 'Báo cáo crawl EOD; báo cáo provider news v1.1, manifest và capability matrix.'},
+ {'section': 'Thu thập dữ liệu',
+  'title': 'Vì sao lần sau lại thiếu 239 bản tin?',
+  'rows': [('head', 'Hai lần đầu'),
+           ('para', 'Mỗi lần em thu được 3.049 bản ghi tin tức.'),
+           ('head', 'Lần thứ ba'),
+           ('para', 'Em thu được 2.810 bản ghi. Nguồn IDX gặp lỗi tạm thời.')],
+  'takeaway': 'Em đánh dấu lần thu thập bị thiếu để tránh hiểu nhầm là thị trường ít tin hơn.',
+  'source': 'Báo cáo crawl EOD; báo cáo provider news v1.1, manifest và capability matrix.'},
+ {'section': 'Thu thập dữ liệu',
+  'title': 'Kiểm tra lại bằng dữ liệu đã lưu',
+  'rows': [('head', 'Em giữ lại đầu vào của lần thu thập thứ ba'),
+           ('para', 'Sau đó em chạy lại bước xử lý mà không gọi tới trang web.'),
+           ('head', 'Kết quả lần chạy lại'),
+           ('para', 'Vẫn có 2.810 bản ghi và nội dung đầu ra khớp với lần trước.')],
+  'takeaway': 'Chạy lại giúp kiểm tra cách xử lý. 239 bản ghi thiếu vẫn chưa được bổ sung.',
+  'source': 'Báo cáo crawl EOD; báo cáo provider news v1.1, manifest và capability matrix.'},
+ {'section': 'Thu thập dữ liệu',
+  'title': 'Em đã chạy thử trên AWS như thế nào?',
+  'rows': [('head', 'Đồ án VNFinLake'),
+           ('para', 'Em thu thập dữ liệu của 30 mã VN30 từ DNSE và lưu từng đợt lên Amazon S3.'),
+           ('head', 'Một phiên chiều ngày 02/12/2026'),
+           ('para', 'Trong 36.586 sự kiện, khoảng 95% mất tối đa 5,75 giây để đi từ nguồn đến S3.')],
+  'takeaway': 'Số đo này chỉ phản ánh một phiên giao dịch.',
+  'source': 'VNFinLake: báo cáo độ trễ V4, nghiệm thu V5, shutdown manifest.'},
+ {'section': 'Thu thập dữ liệu',
+  'title': 'Điều gì xảy ra khi mất kết nối?',
+  'rows': [('head', 'Cách em kiểm tra'),
+           ('para', 'Em giả lập mất kết nối rồi theo dõi thời gian hệ thống hoạt động trở lại.'),
+           ('head', 'Kết quả'),
+           ('para', 'Sau 111 giây, hệ thống phục hồi. Em không tìm thấy bản ghi trùng trong lần thử này.')],
+  'takeaway': 'Em chưa đo được số sự kiện bị mất trong lúc gián đoạn.',
+  'source': '`rate_limit.py`, `live/state.py`; biên bản V5; RFC 6585.'},
+ {'section': 'Kết luận',
+  'title': 'Hai điều em rút ra khi làm dữ liệu',
+  'rows': [('head', 'Trước khi gộp hai dòng giá'),
+           ('para', 'Em kiểm tra xem chúng có thuộc cùng một cổ phiếu trên cùng thị trường hay không.'),
+           ('head', 'Khi số lượng bản tin giảm'),
+           ('para', 'Em kiểm tra nguồn nào bị thiếu trước khi đưa ra nhận xét về thị trường.'),
+           ('para',
+            '**Sử dụng AI.** Codex, Hermes Agent, Claude Code và ChatGPT hỗ trợ viết mã, kiểm tra số liệu, '
+            'biên tập, dịch, soạn slide và lời trình bày.')],
+  'takeaway': 'Em cần biết mỗi con số đến từ đâu và có thể kiểm tra lại bằng cách nào.',
+  'source': 'Ví dụ SCC và báo cáo thu thập tin tức v1.1.'}]
 
-TITLE = {
-    "title": "Bảng một tỷ dòng và thu thập dữ liệu web",
-    "subtitle": "Kinh nghiệm xây dựng pipeline và quản lý dữ liệu",
-    "author": f"{AUTHOR} · 21/12/2026",
-    "q": [
-        ("**Câu hỏi 1.** Một bảng có 1 tỷ bản ghi. Insert, update, delete và query thế nào, và điều gì sẽ nghẽn?",
-         "Kinh nghiệm quản lý dữ liệu lớn, các giới hạn và hướng xử lý cần kiểm chứng."),
-        ("**Câu hỏi 2.** Crawl và scrape dữ liệu khó ở đâu, và giải quyết thế nào?",
-         "Các lỗi thực tế, rate limit, lưu dữ liệu gốc và khôi phục pipeline."),
-    ],
-    "assume": ("Phạm vi bằng chứng.",
-               "Em đã xử lý dữ liệu ở mức hàng chục triệu dòng và triển khai một đồ án AWS. Phần 1 tỷ dòng là phân tích "
-               "với giả định bảng fact chủ yếu thêm mới, 100–300 B mỗi dòng, đọc theo entity và thời gian."),
-    "legend": "Nhãn: [IMPL] đã có code   [TEST] đã kiểm thử   [RUN] đã chạy trên dữ liệu hoặc hạ tầng thật   "
-              "[LIMIT] giới hạn   [NEXT] chưa làm",
-}
+TITLE = {'assume': ['', ''],
+ 'author': 'Lương Minh Quân',
+ 'legend': '',
+ 'q': [['**Quản lý dữ liệu**', 'Hai công ty cùng dùng mã SCC. Làm sao lưu đúng giá của từng công ty?'],
+       ['**Thu thập dữ liệu**', 'Một lần chạy thiếu 239 bản tin. Lỗi nằm ở đâu?']],
+ 'subtitle': 'Từ việc thu thập giá và tin tức đến cách lưu và kiểm tra dữ liệu',
+ 'title': 'Dữ liệu chứng khoán từ nhiều thị trường'}
 
-
-# -------------------------------------------------------------------- LaTeX
 def tex_escape(text):
     out = text.replace("\\", r"\textbackslash{}")
     for ch in "&%$#_{}":
@@ -501,7 +311,7 @@ def tex_title():
            r"{\color{navy}\hrule height 0.5pt}\vspace{3mm}"]
     for question, answer in t["q"]:
         out.append(r"{\footnotesize %s\par}\vspace{0.8mm}" % tex(question))
-        out.append(r"{\footnotesize\itshape Trả lời ngắn: %s\par}\vspace{2.5mm}" % tex(answer))
+        out.append(r"{\footnotesize\itshape %s\par}\vspace{2.5mm}" % tex(answer))
     out += [r"{\scriptsize\textbf{%s} %s\par}" % (tex(t["assume"][0]), tex(t["assume"][1])),
             r"\vfill{\scriptsize\color{muted}%s\par}" % tex(t["legend"]).replace("   ", r"\quad "),
             r"\vspace{1mm}", r"\end{frame}"]
@@ -521,8 +331,8 @@ def build_tex():
             frames.append(r"\section{%s}" % tex(section))
         out = [r"\begin{frame}[t]",
                r"\frametitle{%s}" % tex(slide["title"]),
-               r"\vspace{1mm}"]
-        out += [tex_row(r) for r in slide["rows"]]
+               r"\vspace{2mm}"]
+        out += [tex_row(r) + r"\vspace{2mm}" for r in slide["rows"]]
         out += [r"\vskip0pt plus 1filll",
                 r"\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries %s\par}" % tex(slide["takeaway"]),
                 r"\vspace{1.2mm}{\tiny\color{muted}%s\par}\vspace{0.3mm}" % tex(slide["source"]),
@@ -680,10 +490,10 @@ def pptx_block(slide, block, x, y, w):
         textbox(slide, x, y, w, total, block[1], size, after=8, bullet=True)
         return total + 0.12
     if kind == "para":
-        size = 15
+        size = 19
         height = lines_needed(block[1], w, size) * size * 1.2 / 72
         textbox(slide, x, y + 0.1, w, height, [block[1]], size)
-        return height + 0.2
+        return height + 0.42
     if kind == "eq":
         textbox(slide, x, y + 0.12, w, 0.35, [block[2]], 16, align=PP_ALIGN.CENTER)
         return 0.55
@@ -739,10 +549,8 @@ def pptx_title(slide):
     y = 2.7
     for question, answer in t["q"]:
         textbox(slide, 0.8, y, 11.7, 0.3, [question], 16)
-        textbox(slide, 0.8, y + 0.36, 11.7, 0.6, [f"Trả lời ngắn: {answer}"], 16, italic=True)
+        textbox(slide, 0.8, y + 0.36, 11.7, 0.6, [f"{answer}"], 16, italic=True)
         y += 1.1
-    textbox(slide, 0.8, 5.05, 11.7, 0.8, [f"**{t['assume'][0]}** {t['assume'][1]}"], 14)
-    textbox(slide, 0.8, 6.55, 11.7, 0.3, [t["legend"]], 13, MUTED)
 
 
 def read_notes():
@@ -794,3 +602,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
