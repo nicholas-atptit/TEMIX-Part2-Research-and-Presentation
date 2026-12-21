@@ -1,6 +1,9 @@
 # TEMIX Part 2 — Research Presentation
 
-**Author:** Luong Minh Quan ([@nicholas-atptit](https://github.com/nicholas-atptit)), independent researcher, Hanoi, Vietnam.
+**Author:** Lương Minh Quân ([@nicholas-atptit](https://github.com/nicholas-atptit)).
+
+The slides and speaker notes are in Vietnamese (standard English technical terms
+kept); this README and the research documentation are in English.
 
 Submission repository for **Part 2** of the TEMIX technical assessment: a
 14-slide research presentation answering two questions about data engineering
@@ -73,8 +76,7 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
    the failed recall gate (0.778 < 0.80; 0/40 freeze events recovered) and the
    missing robots.txt reader are stated openly.
 4. **A presentation package built for scrutiny.** Fourteen 16:9 frames with
-   consistent evidence labels, 3,456 words of embedded speaker notes
-   (about 24:52 at 139 words/min), a technical Q&A preparation, a 19-source
+   consistent evidence labels, embedded Vietnamese speaker notes (about 23–25 minutes, estimated), a technical Q&A preparation, a 19-source
    reference list and a detailed evidence summary.
 
 ---
@@ -212,7 +214,7 @@ evidence/       PART2_EVIDENCE_BASE_EN.md   research evidence summary (EN)
                                             the implemented/not-implemented split
                 part1_baseline_sha256.txt   hashes of the eight Part 1 files
                                             pinned for cross-repository checks
-supporting/     TEMIX_Part2_Speaker_Notes.md  per-slide notes, ~24:52 at 139 wpm
+supporting/     TEMIX_Part2_Speaker_Notes.md  per-slide notes in Vietnamese, ~25 min
                 TEMIX_Part2_QA_Prep.md        technical Q&A preparation
 references/     REFERENCES.md             19 cited sources
 candidate_brief/  the official Part 2 brief and the package overview
@@ -221,7 +223,7 @@ candidate_brief/  the official Part 2 brief and the package overview
 The Q&A preparation is kept in `supporting/`, separately from the deck. The
 speaker notes live there and are embedded in the PPTX notes pane.
 
-Slide-by-slide structure:
+Slide-by-slide structure (English summary of the Vietnamese titles):
 
 1. Billion-row tables and web data acquisition
 2. Evidence base: six systems, none at one billion rows
@@ -249,16 +251,17 @@ Edit the slide content in `source/build_slides.py` (and the notes in
 uv run --no-project --with python-pptx==1.0.2 python source/build_slides.py
 ```
 
-It writes the Beamer source, compiles the PDF with `pdflatex` (needs `beamer`,
-`tikz`, `booktabs`, `lmodern`, `newunicodechar`) and writes the
+It writes the Beamer source, compiles the PDF with `xelatex` (needs `beamer`,
+`tikz`, `booktabs`, `fontspec`, `newunicodechar`) and writes the
 PPTX with the speaker notes.
 
 Verification status of this package:
 
-- Deck: 14 slides, 16:9, PDF 181,495 B; PPTX 89,070 B with notes on 14/14
+- Deck: 14 slides, 16:9, PDF and editable PPTX with notes on 14/14
   slides; every page rendered and inspected.
-- Talk length: 3,456 words of embedded speaker notes ≈ 24:52 at 139 words per
-  minute (limit about 25 minutes).
+- Talk length: about 5,100 estimated spoken Vietnamese syllables, 23–25 minutes
+  at 200–220 syllables per minute (limit about 25 minutes). This is an estimate;
+  it has not been timed aloud.
 - References: 19 sources, listed in `references/REFERENCES.md`.
 - Cross-check: no Part 1 deliverable is included in this repository. The eight
   Part 1 files pinned in `evidence/part1_baseline_sha256.txt` match the current
@@ -290,7 +293,8 @@ redistributed in this repository.
 OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation,
 debugging, refactoring, documentation and drafting the slides. Anthropic Claude
 Code assisted with the consistency audit, fact checks against the source
-artifacts, language revision and layout.
+artifacts, rewriting and language revision, translation of the slides and speaker
+notes into Vietnamese, and layout.
 
 The author directed the problem formulation, methods, analysis and conclusions,
 reviewed and tested the AI-assisted work, and takes full responsibility for it.
@@ -298,8 +302,8 @@ reviewed and tested the AI-assisted work, and takes full responsibility for it.
 Tools and verification: OpenAI Codex (analysis and reporting code in the
 systems whose evidence is cited), Hermes Agent / DeepSeek (read-only review of
 the evidence repositories, documentation lookup, claim checking and drafting of
-this repository) and Claude Code (audit, fact checks, rewriting and rebuild of
-the deck and its companion documents). A
+this repository) and Claude Code (audit, fact checks, rewriting, Vietnamese translation of the slides and notes, and rebuild of the
+deck and its companion documents). A
 claim-check pass re-read 58 headline numbers from their source artifacts (58/58
 matched); the remaining figures were checked by reading the named source file.
 Slide 14 and the speaker notes carry the same declaration.
