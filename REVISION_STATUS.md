@@ -1,3 +1,1 @@
-# Presentation review
-
-Run 50763204509 rebuilt the 14-slide Vietnamese case study deck and checked the PDF and embedded PowerPoint notes. The brief notes are prompts, not a timed 25-minute script. The one-billion-row scenario is a proposed design. The previous submission tag remains available.
+The 14-slide Vietnamese talk addresses the billion-row design on slides 2–8 and crawling failures and remedies on slides 9–13. The notes have not been timed aloud.

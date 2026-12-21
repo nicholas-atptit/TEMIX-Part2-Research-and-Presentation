@@ -1,85 +1,85 @@
 # TEMIX Part 2 — Lời trình bày
 
-## Slide 1 — Dữ liệu chứng khoán từ nhiều thị trường
+## Slide 1 — Bảng một tỷ dòng và thu thập dữ liệu web
 
-Em chào anh chị, em là Lương Minh Quân. Trong lúc làm nghiên cứu, em cần ghép dữ liệu giá từ nhiều thị trường. Có lần em gặp hai công ty cùng dùng mã SCC. Nếu chỉ nhìn mã và ngày giao dịch, em rất dễ coi hai dòng giá là một. Em xin bắt đầu từ ví dụ đó, rồi nói về cách em lưu dữ liệu và những lần việc thu thập gặp lỗi.
-
----
-
-## Slide 2 — Em dùng dữ liệu giá để làm gì?
-
-Khi cần xem lại giá một cổ phiếu, em thường bắt đầu bằng hai thông tin là mã và ngày. Cách này khá thuận tiện khi chỉ làm việc với một sàn. Đến lúc ghép dữ liệu từ năm thị trường, em phát hiện có những mã xuất hiện ở nhiều nơi. Trước khi tính lợi suất, em phải xem hai dòng đó có thực sự nói về cùng một công ty hay không.
+Em chào anh chị, em là Lương Minh Quân. Em xin trả lời hai câu hỏi bằng cùng một ví dụ là dữ liệu giá cổ phiếu. Đầu tiên, khi bảng đã có một tỷ dòng, làm sao để thêm giá mới và tra giá cũ mà người dùng không phải chờ quá lâu? Sau đó, em sẽ đi ngược về nguồn dữ liệu. Nếu trang web trả về ít dòng hơn hôm qua, làm sao biết là hôm nay thực sự ít dữ liệu hay chương trình đã bỏ sót?
 
 ---
 
-## Slide 3 — Một mã SCC, hai công ty
+## Slide 2 — Bảng một tỷ dòng sẽ được dùng thế nào?
 
-Giả sử em lọc mã SCC trong cùng một ngày và thấy hai mức giá. Nếu em giữ dòng mới nhất rồi xóa dòng còn lại thì em sẽ mất dữ liệu của một công ty. Trong bộ dữ liệu hiện tại, hai dòng vẫn còn vì đến từ hai nguồn khác nhau. Nhưng một nguồn có thể cung cấp dữ liệu cho nhiều sàn. Vì thế em muốn bổ sung thị trường vào bộ thông tin dùng để nhận diện mỗi dòng trong VSEF. Phần này em chưa triển khai.
-
----
-
-## Slide 4 — MarketLab phân biệt hai cổ phiếu thế nào?
-
-Ở đây em chuyển sang MarketLab, đồ án em làm với SQL Server. Khi thêm một cổ phiếu, cơ sở dữ liệu kiểm tra cặp thị trường và mã giao dịch. Nếu mã giống nhau nhưng thị trường khác nhau thì vẫn có thể tạo hai bản ghi riêng. Sau đó em dùng mã nội bộ để nối cổ phiếu với giá. Cách này giúp em tránh phải đoán xem SCC thuộc công ty nào mỗi lần xem lại dữ liệu.
+Đây là phương án em đề xuất. Em chưa chạy thử với một tỷ dòng. Em chọn ví dụ giá theo ngày vì ở đây có hai nhu cầu khá khác nhau. Người dùng thường xem lịch sử của một cổ phiếu, còn mỗi ngày hệ thống lại phải ghi giá của nhiều mã cùng lúc. Một chi tiết dễ nhầm là mã SCC xuất hiện ở cả Philippines và Thái Lan. Vì vậy em xác định cổ phiếu theo thị trường và mã giao dịch rồi cấp mã nội bộ riêng. Em cũng giữ nguồn để hai nơi báo giá khác nhau không ghi đè lên nhau. Chia theo tháng chỉ có ích khi câu truy vấn có điều kiện ngày phù hợp. Nếu phải đọc toàn bộ lịch sử thì vẫn phải đi qua nhiều tháng.
 
 ---
 
-## Slide 5 — Nạp cùng một tệp hai lần thì sao?
+## Slide 3 — Thêm dữ liệu theo lô
 
-Ví dụ em đang nhập giá cuối ngày thì quá trình bị gián đoạn. Em có thể phải chạy lại từ đầu. Với dòng đã có, em kiểm tra xem giá trị có khớp không. Nếu khớp thì bỏ qua. Nếu khác, em cần mở lại nguồn để xem đây là giá đã điều chỉnh hay em chọn nhầm dữ liệu. Chỉ biết một dòng đã tồn tại thì chưa đủ để quyết định có nên thay nó hay không.
-
----
-
-## Slide 6 — Khi danh sách cổ phiếu thay đổi
-
-Giả sử một cổ phiếu mới vào rổ trong năm nay. Nếu lấy danh sách hôm nay để phân tích năm trước, em sẽ đưa cả cổ phiếu đó vào một giai đoạn mà nó chưa thuộc rổ. Vì vậy em giữ lại mốc bắt đầu và kết thúc của từng lần tham gia. Khi cần dựng lại danh sách ở một ngày cụ thể, em kiểm tra xem ngày đó có nằm trong khoảng này hay không.
+Giả sử em nhận được tệp giá cuối ngày. Nếu chương trình gửi từng dòng rồi chờ cơ sở dữ liệu trả lời, thời gian chờ sẽ lặp lại rất nhiều lần. Em dùng COPY để chuyển nhiều dòng một lượt vào bảng tạm. Ở đây em có thể phát hiện một mã không hợp lệ trước khi chạm vào bảng chính. Sau đó em dùng INSERT SELECT để đưa dữ liệu đã kiểm tra sang bảng chính. Ràng buộc duy nhất vẫn cần thiết vì hai tiến trình có thể cùng ghi một dòng. Nếu kết nối đứt ngay sau khi ghi xong và em gửi lại tệp, dòng cùng khóa và cùng giá được bỏ qua. Cùng khóa nhưng khác giá thì chuyển sang bước kiểm tra sửa giá. Em sẽ thử vài cỡ lô và theo dõi cả tốc độ nạp lẫn thời gian người dùng chờ.
 
 ---
 
-## Slide 7 — Nếu bảng giá có một tỷ dòng
+## Slide 4 — Sửa đúng dòng khi nguồn đính chính giá
 
-Với câu hỏi một tỷ dòng, trước hết em cần biết mọi người hay tra giá của một mã hay lấy cả thị trường trong một ngày. Hai cách tra này có thể cần hai chỉ mục khác nhau. Em sẽ thử nạp từng lô và đo cả thời gian ghi lẫn thời gian đọc. Khi sửa giá, em sẽ kiểm tra xem các lượt ghi khác phải chờ bao lâu. Nếu được phép xóa trọn một tháng, em có thể tách dữ liệu theo tháng. Nếu chỉ xóa một số mã thì em phải lọc đúng từng dòng. Em chưa có số đo ở quy mô này.
-
----
-
-## Slide 8 — Em sẽ thử với những truy vấn nào?
-
-Em lấy lại ví dụ SCC. Với yêu cầu đầu, em đã biết chính xác cổ phiếu nào và chỉ cần tìm trong một khoảng ngày. Với yêu cầu thứ hai, em biết ngày nhưng cần đọc rất nhiều mã. Em sẽ chạy cả hai trên cùng bộ dữ liệu, xem cơ sở dữ liệu phải đọc bao nhiêu dòng và mất bao lâu. Sau đó em thử nhập thêm một lô giá. Vì mỗi lần ghi còn phải cập nhật chỉ mục, em muốn biết phần tra cứu nhanh hơn có đáng với phần thời gian ghi tăng lên hay không.
+Ví dụ minh họa, nguồn báo giá đúng là 102 thay vì 100. Trong lúc em kiểm tra, một người khác có thể đã sửa dòng đó thành 101. Nếu chỉ lọc theo mã, ngày và nguồn, em có thể ghi đè thay đổi vừa rồi. Vì thế em thêm điều kiện giá hiện tại vẫn là 100. Nếu số dòng cập nhật bằng không, em đọc lại. Có thể giá đã được sửa thành 102, cũng có thể em đang dùng sai khóa hoặc đã có bản sửa khác. Khi cần sửa cả tháng, em xử lý từng nhóm theo cùng thứ tự khóa để giảm nguy cơ hai tiến trình chờ nhau. Cách chia lô này giả định từng nhóm được phép hoàn tất riêng. Nếu cả đợt sửa phải có hiệu lực cùng lúc thì em cần giữ yêu cầu đó.
 
 ---
 
-## Slide 9 — 90 lần lấy giá, không có dòng nào dùng được
+## Slide 5 — Xóa vài dòng và xóa cả tháng khác nhau thế nào?
 
-Đến đây em chuyển sang chuyện thu thập dữ liệu. Có lần em thử lấy giá của 30 mã ở Philippines. Sau 90 lượt, em vẫn chưa có dòng nào dùng được. Em tách kết quả ra để xem vướng ở đâu. Với mã không khớp, em cần xem lại cách nguồn viết mã. Với lỗi 404, em cần kiểm tra lại địa chỉ. Còn khi nguồn trả về rỗng, chỉ từ đó em chưa thể kết luận hôm ấy cổ phiếu không giao dịch.
-
----
-
-## Slide 10 — Vì sao lần sau lại thiếu 239 bản tin?
-
-Giả sử em dùng số tin hằng ngày làm một biến trong nghiên cứu. Khi thấy số tin giảm, em rất dễ nghĩ hôm đó thị trường ít thông tin hơn. Nhưng ở đây, khi so từng nguồn giữa các lần chạy, em thấy phần chênh lệch đến từ IDX. Em đánh dấu lần chạy này để khi dùng lại dữ liệu, em biết cần kiểm tra độ đầy đủ trước khi so sánh.
+Nếu một nhà cung cấp gửi sai dữ liệu của vài mã, em chỉ xóa đúng những dòng thuộc nguồn đó. Xóa nguyên tháng sẽ làm mất cả dữ liệu hợp lệ của các nguồn khác. Trong PostgreSQL, sau khi DELETE, phiên bản cũ có thể vẫn cần cho giao dịch đang đọc. VACUUM giúp thu hồi chỗ trống để dùng lại khi có thể. Dung lượng tệp trên ổ đĩa có thể chưa giảm ngay. Trường hợp thứ hai là chính sách lưu trữ cho phép bỏ toàn bộ một tháng. Lúc này em kiểm tra mốc thời gian, xác nhận bản lưu có thể khôi phục rồi tách phân vùng. Sau khi kiểm tra lại em mới xóa hẳn. Việc tách cũng cần khóa, nên em sẽ theo dõi các truy vấn dài đang chạy.
 
 ---
 
-## Slide 11 — Kiểm tra lại bằng dữ liệu đã lưu
+## Slide 6 — Truy vấn nào cần chỉ mục nào?
 
-Nếu em gọi lại trang web ngay, dữ liệu trên đó có thể đã thay đổi. Lúc ấy em khó biết kết quả khác đi do nguồn hay do chương trình. Vì vậy em dùng đúng phần dữ liệu đã lưu của lần thứ ba rồi xử lý lại. Kết quả khớp cả số dòng lẫn mã kiểm tra nội dung. Điều em xác nhận được là chương trình tạo lại cùng kết quả từ cùng đầu vào. Muốn có phần tin còn thiếu, em vẫn cần thu thập bổ sung từ nguồn.
-
----
-
-## Slide 12 — Em đã chạy thử trên AWS như thế nào?
-
-Trong đồ án này, em muốn biết từ lúc nguồn phát dữ liệu đến khi dữ liệu được lưu lại thì mất bao lâu. Em đo từng sự kiện trong một phiên chiều. Nếu hình dung có 100 sự kiện thì khoảng 95 sự kiện được lưu trong vòng 5,75 giây. Một số sự kiện vẫn có thể chậm hơn. Em đã gỡ tài nguyên sau khi hoàn thành đồ án nên đây là kết quả đo tại thời điểm đó.
+Với câu hỏi đầu, em đã biết muốn xem mã nào và lấy từ đâu. Có thể hình dung chỉ mục như danh sách xếp theo cổ phiếu, trong mỗi cổ phiếu xếp theo nguồn, rồi mới đến ngày. Em tìm đến đầu khoảng ngày và đọc tiếp tới ngày cuối. Nếu ràng buộc duy nhất đã tạo chỉ mục đúng thứ tự thì em dùng luôn. Câu thứ hai lại bắt đầu từ ngày và lấy rất nhiều mã. Chỉ mục trước đó không thuận lợi vì em chưa biết mã nào. Em sẽ thử chỉ mục theo ngày trên phân vùng tháng rồi xem kế hoạch thực thi. Nếu cần đọc phần lớn phân vùng, đọc tuần tự có thể nhanh hơn. Em cũng chỉ lấy những cột cần hiển thị.
 
 ---
 
-## Slide 13 — Điều gì xảy ra khi mất kết nối?
+## Slide 7 — Điều gì dễ chậm khi bảng lớn lên?
 
-Khi kết nối trở lại, có hai việc em quan tâm. Một là liệu hệ thống có ghi lại những gì đã lưu rồi không. Hai là trong lúc ngắt có bản ghi nào bị bỏ lỡ không. Lần thử này em kiểm tra được việc ghi trùng. Để trả lời câu thứ hai, em sẽ cần một danh sách sự kiện đầy đủ từ nguồn trong cùng khoảng thời gian rồi so từng sự kiện với dữ liệu đã lưu.
+Khi số dòng tăng lên, một truy vấn vẫn trả về đúng vài chục dòng nhưng có thể đã đọc rất nhiều dữ liệu để tìm ra chúng. Em sẽ dùng EXPLAIN ANALYZE kèm BUFFERS trên câu SELECT trong môi trường thử để xem hệ thống thực sự đọc ở đâu. Nếu câu truy vấn đọc cả những tháng không liên quan, em kiểm tra điều kiện ngày trước. Với phần ghi, em phân biệt hai tình huống. Nếu nhiều giao dịch cùng sửa một dòng, chúng phải chờ nhau. Nếu các giao dịch ghi những dòng khác nhau mà ổ đĩa đã bận hết, tăng thêm tiến trình chỉ làm hàng đợi dài hơn. Hai tình huống này cần hai cách xử lý khác nhau.
 
 ---
 
-## Slide 14 — Hai điều em rút ra khi làm dữ liệu
+## Slide 8 — Kiểm tra phương án trên một tỷ dòng
 
-Nếu tóm lại bằng hai ví dụ, mã SCC cho em thấy mình có thể làm mất một công ty chỉ vì gộp nhầm hai dòng. Còn 239 bản tin bị thiếu cho em thấy một lỗi thu thập có thể làm thay đổi cách mình hiểu thị trường. Đó là lý do khi làm nghiên cứu em luôn muốn có thể quay lại kiểm tra dữ liệu đầu vào. Em cảm ơn anh chị đã lắng nghe và em xin nhận câu hỏi.
+Để so công bằng, em sẽ giữ nguyên máy, dữ liệu và số người truy cập. Em cần có cả những mã được xem thường xuyên và những tháng cũ ít người đọc. Nếu mọi mã được chọn đều nhau thì có thể bỏ sót tình huống nhiều người cùng xem một mã. Em sẽ ghi riêng thời gian đọc và ghi. Ví dụ, p95 là mốc mà khoảng 95 phần trăm lượt truy vấn hoàn tất trong thời gian đó hoặc nhanh hơn. Con số này giúp thấy những lượt chậm mà giá trị trung bình có thể che mất. Em còn thử ngắt lúc đang nạp rồi đối chiếu từng khóa và giá với tệp đầu vào. Phương án nhanh hơn mà làm mất giá hay ghi trùng thì em loại.
+
+---
+
+## Slide 9 — Khi nào cần giảm tốc độ hoặc dừng thu thập?
+
+Sang câu thứ hai, em giả định mình chỉ thu thập dữ liệu được phép dùng. Trước hết, crawler tìm các trang cần đọc, còn bước trích xuất lấy thông tin như mã, ngày và giá trong từng trang. Cả hai đều có thể gặp lỗi. Ví dụ, trang web có thể cho phép truy cập nhưng giới hạn số lần gọi trong một phút. Em quản lý tốc độ riêng cho mỗi nguồn để một nguồn đang bận không làm dừng tất cả nguồn khác. Nếu máy chủ báo 429 và yêu cầu chờ, em tôn trọng khoảng chờ đó. Nếu không có hướng dẫn, em tăng dần thời gian giữa các lần thử, thêm một khoảng ngẫu nhiên nhỏ để các tiến trình không gọi lại cùng lúc. Nếu là lỗi quyền truy cập, em dừng để xác minh.
+
+---
+
+## Slide 10 — Vì sao 90 lượt lấy giá đều thất bại?
+
+Trong lần thu thập này, em có 90 lượt yêu cầu cho 30 mã. Đây là số lượt gọi, không phải 90 cổ phiếu. Nếu chỉ nhìn bảng kết quả cuối cùng thì tất cả đều giống nhau vì không có dòng nào dùng được. Nhưng khi xem từng nhóm, hướng xử lý khác nhau. Với kết quả rỗng, em sẽ thử một ngày mà mình biết chắc có giao dịch và một mã đang hoạt động để kiểm tra. Với lỗi mã, em xem nguồn có yêu cầu thêm ký hiệu sàn hay dùng tên khác hay không. Với 404, em kiểm tra tài liệu và đường dẫn hiện hành. Còn nếu máy chủ tạm thời không phản hồi, lúc đó mới đáng thử lại sau một khoảng chờ. Các con số là kết quả đã ghi nhận, còn các bước vừa nêu là cách em sẽ chẩn đoán.
+
+---
+
+## Slide 11 — Trang vẫn mở được nhưng lại thiếu giá
+
+Giả sử em nhìn thấy giá trên trình duyệt nhưng khi tải nội dung HTML về lại không có giá nào. Em sẽ kiểm tra xem bảng có xuất hiện sau khi trang tải xong hay không. Nếu có, trình đọc HTML ban đầu chưa nhận được phần dữ liệu cần lấy. Trường hợp khác là bảng đã có đủ nhưng trang vừa thêm một cột. Nếu chương trình cứ lấy cột thứ tư, nó có thể đọc nhầm khối lượng thành giá. Vì vậy em ưu tiên đối chiếu theo tên cột và kiểm tra kiểu dữ liệu. Em giữ một vài trang mẫu có kết quả đã biết để mỗi lần sửa chương trình có thể thử lại. Khi chưa xác định được nguyên nhân, em không tự điền số 0 vào ô giá bị thiếu.
+
+---
+
+## Slide 12 — Nếu chương trình dừng giữa chừng thì sao?
+
+Ví dụ, em đã lấy đến trang 20 thì mạng bị ngắt. Nếu em đánh dấu trang 20 đã xong trước khi ghi dữ liệu, lần sau chương trình có thể bắt đầu ở trang 21 và mất toàn bộ trang 20. Ngược lại, nếu em đã ghi dữ liệu rồi mới bị ngắt trước khi lưu mốc, lần chạy tiếp sẽ đọc lại trang 20. Khóa duy nhất giúp xử lý trường hợp này. Trong chương trình lấy giá hiện có, một mã đã có dữ liệu một phần vẫn có thể bị bỏ qua khi chạy tiếp. Vì vậy điều em đề xuất bổ sung là so các ngày đã có với lịch giao dịch và khoảng thời gian mã còn hoạt động. Khi nguồn thay đổi thứ tự trang, em cũng cần đọc chồng một đoạn rồi loại trùng.
+
+---
+
+## Slide 13 — Làm sao phát hiện thiếu 239 bản tin?
+
+Nếu hôm nay ít hơn 239 bản ghi, em chưa thể kết luận thị trường có ít tin hơn. Em kiểm tra từng nguồn trước. Ở đây nhật ký cho thấy IDX gặp lỗi tạm thời. Để biết bước xử lý có làm mất thêm dữ liệu hay không, em dùng lại đầu vào đã lưu của lần thứ ba và chạy lại mà không gọi trang web. Kết quả vẫn là 2.810 bản ghi và đầu ra khớp với lần đó. Điều này giúp khoanh vùng lỗi. Muốn kiểm tra phần thiếu, em cần lấy lại đúng khoảng thời gian bị lỗi nếu nguồn còn cho phép, sau đó đối chiếu danh sách tin. Hai lần có cùng tổng số vẫn có thể chứa các tin khác nhau. Em chưa xác nhận đã lấy bù đủ 239 bản ghi.
+
+---
+
+## Slide 14 — Hai việc cần kiểm tra trước khi dùng dữ liệu
+
+Với câu đầu, điều em cần biết trước tiên là người dùng thường tìm gì và dữ liệu thay đổi theo cách nào. Trong ví dụ giá cổ phiếu, biết mã và khoảng ngày giúp em giới hạn số dòng phải đọc hoặc sửa. Nếu nhu cầu thay đổi thì em sẽ đo lại trước khi đổi thiết kế. Với câu thứ hai, mỗi lỗi cần một cách xử lý riêng. Sai mã thì sửa cách đối chiếu mã, quá giới hạn thì chờ, thiếu dữ liệu thì xác định phần nào cần lấy bù. Ví dụ 239 bản ghi là lý do em luôn muốn xem kết quả theo từng nguồn. Em xin dừng ở đây và sẵn sàng trao đổi thêm với anh chị.
 
 ---
