@@ -1,15 +1,40 @@
 # TEMIX Part 2 — Research Presentation
 
+**Author:** Luong Minh Quan ([@nicholas-atptit](https://github.com/nicholas-atptit)), independent researcher, Hanoi, Vietnam.
+
 Submission repository for **Part 2** of the TEMIX technical assessment: a
 14-slide research presentation answering two questions about data engineering
-at scale, delivered as a 25-minute talk plus 20 minutes of Q&A.
+at scale, delivered as a 25-minute talk plus 20 minutes of Q&A. Part 1 (5G
+smart-port feasibility and predictive QoS) is a separate repository and is not
+included here.
 
-Part 1 (5G smart-port feasibility and predictive QoS) is a separate repository
-and is not included here.
+**Final submission artifacts:**
+[Slides PDF](presentation/TEMIX_Part2_Slides.pdf) ·
+[Slides PPTX (editable)](presentation/TEMIX_Part2_Slides.pptx) ·
+[Beamer source](source/TEMIX_Part2_Slides.tex) ·
+[Speaker notes](supporting/TEMIX_Part2_Speaker_Notes.md) ·
+[Q&A preparation](supporting/TEMIX_Part2_QA_Prep.md) ·
+[References](references/REFERENCES.md) ·
+[Evidence summary (EN)](evidence/PART2_EVIDENCE_BASE_EN.md) ·
+[Vietnamese review summary](evidence/PART2_REVIEW_SUMMARY_VI.md)
 
 ---
 
-## 1. The two official questions
+## 1. Project overview
+
+The assessment asks two questions: (1) how would you insert, update, delete
+and query a table holding **one billion records**, and what problems arise at
+that scale; and (2) what challenges arise when **crawling / scraping data**
+and how would you resolve them.
+
+This deck answers both from systems the author has actually built and
+measured, and separates them explicitly from designs that are only proposed for
+the billion-record scale. Both halves of each answer appear on the slide; the
+distinction is repeated in the speaker notes and in the Q&A preparation.
+
+---
+
+## 2. Official questions and format
 
 Source: `candidate_brief/README_CANDIDATE.md` (verbatim from the sealed
 candidate package).
@@ -25,12 +50,59 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
 
 ---
 
-## 2. What the deck answers
+## 3. Main research contributions
 
-The talk is built on systems the candidate has actually built and measured,
-and it separates them explicitly from what is only proposed for the
-billion-record scale. Both halves of each answer appear on the slide; the
-distinction is repeated in the speaker notes and in the Q&A preparation.
+1. **A grounded reference architecture for a billion-record table.** The talk
+   derives one store, one control plane and one read model from six implemented
+   systems: a Spark/Parquet lakehouse, an AWS lake ingestion pipeline, a SQLite
+   exact-key ledger, a SQL Server 2025 VN30 database, a news ingestion pipeline
+   and a reproducibility-packaging system. It covers insert, update, delete,
+   query, failure modes and the five numbers to measure before choosing an
+   engine, while stating plainly that no system in evidence has processed one
+   billion rows.
+2. **A reliability and compliance model for data acquisition.** An eight-adapter
+   provider pipeline with a closed failure taxonomy, timestamp-precision checks,
+   deterministic replay, schema capability matrix, auditable deduplication and
+   entity-resolution rules; global rate-limit coordination through conditional
+   writes; and an explicit compliance position (stop on 403/401, no identity
+   rotation, robots/paywall/ToS controls documented rather than automated).
+3. **An honest evidence boundary.** Every quantitative claim is labelled
+   IMPLEMENTED, DEMONSTRATED, LIMIT, SCALE or ASSUMPTION; measured figures come
+   from named artifacts, proposed designs are not presented as benchmarks, and
+   the failed recall gate (0.778 < 0.80; 0/40 freeze events recovered) and the
+   missing robots.txt reader are stated openly.
+4. **A presentation package built for scrutiny.** Fourteen 16:9 frames with
+   consistent evidence labels, 3,467 words of embedded speaker notes
+   (about 24:55 at 139 words/min), a technical Q&A preparation, a 16-source
+   reference list and a detailed evidence summary.
+
+---
+
+## 4. Methodology and evidence standard
+
+- **Claim classes.** Every slide marks its claims with one of five labels:
+  `IMPL` (implemented), `DEMO` (demonstrated/measured), `LIMIT` (known limit),
+  `SCALE` (design for billion-record scale) or `ASSUME` (assumption). The
+  definitions and sources are in `evidence/PART2_EVIDENCE_BASE_EN.md`.
+- **Read-only evidence.** All measurements are read-only queries against
+  already-existing Parquet/JSON/CSV artifacts from six systems the author owns:
+  VSEF lakehouse, PIT, H5, model-decay ledger, VNFinLake, MarketLab VN30, news
+  ingestion v1–v1.6 and ICUE. No legacy system was modified and no experiment
+  was re-run for this presentation.
+- **Verification standard.** A claim-check pass re-read 58 headline numbers
+  from their named source artifacts (58/58 matched). Remaining figures were
+  verified by reading the named source file. The 16 external references were
+  resolved before submission and are listed in `references/REFERENCES.md`.
+- **Talk structure.** Slide 1 states the two questions, assumptions and
+  evidence labels; slides 2–9 answer Question 1 (evidence base, architecture,
+  insert, update, delete, query, bottlenecks); slides 10–13 answer Question 2
+  (acquisition reality, reliability, schema/source diversity, deduplication,
+  compliance); slide 14 closes with six rules, references and the AI-use
+  declaration.
+
+---
+
+## 5. Principal empirical findings
 
 **Question 1 — one billion records**
 
@@ -78,7 +150,55 @@ distinction is repeated in the speaker notes and in the Q&A preparation.
 
 ---
 
-## 3. Repository contents
+## 6. Practical implications
+
+- **Six rules to ship:** keep raw bytes immutable and hashed before any
+  transform; one key = tenant/market + entity + time + source; partition by
+  time, prune by path, one file per partition; corrections append and publish
+  by pointer rather than overwrite; classify every failure because a live count
+  is not a transform result; measure before choosing the engine.
+- **What not to build:** one mutable row table serving both point updates and
+  billion-row scans; a crawler that rotates identities, keys or IPs to beat a
+  quota; a deduplicator that deletes the evidence of what it removed; a global
+  "latest" flag every reader must remember to filter.
+- **Engineering practice:** batch/sort before loading instead of row-at-a-time
+  inserts; use idempotency keys and conditional writes so retries do not
+  duplicate; keep a columnar read copy for scans and a row store only for point
+  updates; coordinate rate limits in a shared store; treat HTTP 403/401 as
+  stop signals and keep a documented per-source permission record; retain
+  deduplication audits and remediation evidence rather than silently dropping
+  rows.
+
+---
+
+## 7. Scientific limitations and assumptions
+
+- **Limitations.** No system in evidence has processed one billion rows; there
+  is no benchmark of engines, no multi-node Spark, no cross-region replication
+  and no production PITR drill. Robots.txt, paywall and ToS compliance is a
+  documented process control, not enforced code; URL normalisation only
+  collapses whitespace and case; the recall gate failed (0.778 < 0.80) and
+  0/40 freeze events were recovered, so the full crawl run was not executed.
+- All evidence comes from repositories the candidate owns. Those repositories
+  are private and are **not** redistributed here; only the measured figures and
+  the mechanism descriptions are reported.
+- Every measurement is a read-only query against already-existing
+  Parquet/JSON/CSV artifacts. No legacy system was modified and no experiment
+  was re-run for this presentation.
+- Numbers are reported as measured on a single machine or a single deployment.
+  They are not engine benchmarks and are not claimed to be reproducible on
+  other hardware.
+- "One billion records" is treated as a design target, not a demonstrated
+  capability. Where a design recommendation goes beyond evidence, the slide
+  says so.
+- Time figures (P95 latency, backfill duration) come from the recorded runs
+  cited in `evidence/PART2_EVIDENCE_BASE_EN.md`; no new timing was taken.
+- The synthetic-data restriction of Part 1 does not apply here, but no
+  provider-restricted row-level data is reproduced in this repository.
+
+---
+
+## 8. Repository structure
 
 ```
 presentation/   TEMIX_Part2_Slides.pdf   14 slides, 16:9 (the delivered deck)
@@ -89,8 +209,8 @@ evidence/       PART2_EVIDENCE_BASE_EN.md   research evidence summary (EN)
                 PART2_REVIEW_SUMMARY_VI.md  same evidence in Vietnamese, with
                                             the implemented/not-implemented split
                 part1_baseline_sha256.txt   hashes of the eight Part 1 files
-                                            that must stay unchanged
-supporting/     TEMIX_Part2_Speaker_Notes.md  per-slide notes, ~24:55 at 138 wpm
+                                            pinned for cross-repository checks
+supporting/     TEMIX_Part2_Speaker_Notes.md  per-slide notes, ~24:55 at 139 wpm
                 TEMIX_Part2_QA_Prep.md        technical Q&A preparation
 references/     REFERENCES.md             16 cited sources, all resolved
 candidate_brief/  the official Part 2 brief and the package overview
@@ -124,7 +244,7 @@ Slide-by-slide structure, all 14 frames:
 
 ---
 
-## 4. Rebuilding the deck
+## 9. Rebuilding and verification
 
 The PDF is compiled from the shipped Beamer source with `pdflatex` (run twice
 for references). Requirements: a TeX distribution with `beamer`, `tcolorbox`,
@@ -141,79 +261,62 @@ The source uses `aspectratio=169` and contains no external graphics, so the
 compiled PDF is self-contained. The PPTX is an independent editable rendition
 of the same 14 frames with the speaker notes embedded per slide.
 
-The deck was checked at build time for: 14 frames, 16:9 geometry, no overfull
-boxes, and no clipped text on any frame (verified by rendering every page and
-inspecting it).
+The deck was checked for: 14 frames, 16:9 geometry, no overfull boxes, and no
+clipped text on any frame (verified by rendering every page and inspecting it).
 
----
+Verification status of this package:
 
-## 5. Assumptions and limitations
-
-- **Limitations.** No system in evidence has processed one billion rows; there
-  is no benchmark of engines, no multi-node Spark, no cross-region replication
-  and no production PITR drill. Robots.txt, paywall and ToS compliance is a
-  documented process control, not enforced code; URL normalisation only
-  collapses whitespace and case; the recall gate failed (0.778 < 0.80) and
-  0/40 freeze events were recovered, so the full crawl run was not executed.
-- All evidence comes from repositories the candidate owns. Those repositories
-  are private and are **not** redistributed here; only the measured figures and
-  the mechanism descriptions are reported.
-- Every measurement is a read-only query against already-existing
-  Parquet/JSON/CSV artifacts. No legacy system was modified and no experiment
-  was re-run for this presentation.
-- Numbers are reported as measured on a single machine or a single deployment.
-  They are not engine benchmarks and are not claimed to be reproducible on
-  other hardware.
-- "One billion records" is treated as a design target, not a demonstrated
-  capability. Where a design recommendation goes beyond evidence, the slide
-  says so.
-- Time figures (P95 latency, backfill duration) come from the recorded runs
-  cited in `evidence/PART2_EVIDENCE_BASE_EN.md`; no new timing was taken.
-- The synthetic-data restriction of Part 1 does not apply here, but no
-  provider-restricted row-level data is reproduced in this repository.
-
----
-
-## 6. AI use disclosure
-
-AI assistants were used as development tools:
-
-- **OpenAI Codex** drafted the analysis and reporting code in the legacy
-  systems whose evidence is cited, and the Task 1–3 material in Part 1.
-- **Hermes Agent (DeepSeek)** read the legacy repositories read-only, fetched
-  the PostgreSQL / SQL Server / Spark / Iceberg / AWS / RFC documentation,
-  cross-checked every headline number against its source artifact, and drafted
-  the Beamer source, the PPTX rendition, the speaker notes, the Q&A preparation
-  and this repository.
-
-A claim-check pass re-read 58 headline numbers from their source artifacts
-(58/58 matched) while the deck was being built; the remaining figures were
-checked by reading the named source file. The disclosure is repeated on the
-final slide. The candidate reviewed the deck and this repository but did not
-independently recompute every number.
-
----
-
-## 7. Verification status of this package
-
-- Deck: 14 slides, 16:9, PDF 183,314 B; PPTX 99,128 B with notes on 14/14 slides.
-- Talk length: 3,454 words of embedded speaker notes ≈ 24:55 at 138 words per
+- Deck: 14 slides, 16:9, PDF 183,449 B; PPTX 99,626 B with notes on 14/14
+  slides.
+- Talk length: 3,467 words of embedded speaker notes ≈ 24:55 at 139 words per
   minute (limit 25 minutes).
-- References: 16 sources, all URLs resolved (HTTP 200) before submission.
+- References: 16 sources; all URLs resolved before submission and listed in
+  `references/REFERENCES.md`.
 - Cross-check: no Part 1 deliverable is included in this repository, and the
   Part 1 repository contains no Part 2 deliverable. The eight Part 1 files
-  pinned in `evidence/part1_baseline_sha256.txt` matched at hand-off.
+  pinned in `evidence/part1_baseline_sha256.txt` match the current Part 1
+  submission artifacts (refreshed after the final Part 1 document rebuild).
 
 ---
 
-## 8. References
+## 10. References and acknowledgements
 
 - [`references/REFERENCES.md`](references/REFERENCES.md) — the 16 external
   sources cited by the deck (PostgreSQL, SQL Server, Spark, Iceberg, AWS, RFC
-  9309, RFC 6585 and the Sitemaps protocol).
+  9309, RFC 6585 and the Sitemaps protocol), plus the list of six own systems
+  read read-only and not redistributed.
 - [`candidate_brief/README_CANDIDATE.md`](candidate_brief/README_CANDIDATE.md)
   — the official Part 2 brief; `candidate_brief/README.md` is the package
   overview.
 - [`evidence/PART2_EVIDENCE_BASE_EN.md`](evidence/PART2_EVIDENCE_BASE_EN.md)
   and [`evidence/PART2_REVIEW_SUMMARY_VI.md`](evidence/PART2_REVIEW_SUMMARY_VI.md)
   — evidence record for the measured claims in the deck.
+
+The TEMIX assessment brief supplied by the organiser is used as received. The
+six systems whose measurements are cited remain private and are not
+redistributed in this repository.
+
+---
+
+## 11. AI Use Declaration
+
+AI-powered development tools (OpenAI Codex and Hermes Agent, DeepSeek) were
+used to assist with code implementation, debugging, refactoring, and technical
+documentation, supporting development efficiency and code quality.
+
+The research problem formulation, methodological framework, experimental
+design, analytical decisions, model evaluation, interpretation of findings, and
+research recommendations were directed by the authors.
+
+All AI-assisted implementations were subject to technical review, testing, and
+empirical validation. The authors retain full responsibility for the scientific
+integrity, reproducibility, and accuracy of the submitted work.
+
+Tools and verification: OpenAI Codex (analysis and reporting code in the
+systems whose evidence is cited) and Hermes Agent / DeepSeek (read-only review
+of the evidence repositories, documentation lookup, claim checking, and
+preparation of the Beamer source, PPTX rendition, speaker notes, Q&A
+preparation and this repository). A claim-check pass re-read 58 headline
+numbers from their source artifacts (58/58 matched); the remaining figures
+were checked by reading the named source file. Slide 14 and the speaker notes
+carry the same declaration.

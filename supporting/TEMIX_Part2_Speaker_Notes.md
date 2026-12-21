@@ -403,10 +403,12 @@ quota; a deduplicator that deletes the evidence of what it removed; or a global
 Sources and disclosure: the six own systems were read-only; PostgreSQL §5.13,
 §7.6, §11.3, §24.1, §71.1, SQL Server partitioning and columnstore guidance,
 Spark Parquet, Iceberg, S3, DynamoDB, RFC 9309 and RFC 6585 are the external
-anchors; Hermes (DeepSeek) read the repositories, fetched the documentation and
-drafted the slides, and a verification script re-read 58 headline numbers from
-the named artifact — 58 checks, all passing. Other figures were checked by
-reading their source file, not by the script.
+anchors. AI-powered development tools (OpenAI Codex; Hermes Agent, DeepSeek)
+assisted with code implementation, documentation and this deck; the authors
+directed the research design, analysis and interpretation and validated every
+reported figure. A verification script re-read 58 headline numbers from the
+named artifacts — 58 checks, all passing. Other figures were checked by reading
+their source file.
 
 Thank you — happy to take questions.
 

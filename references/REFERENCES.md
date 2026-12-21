@@ -1,7 +1,8 @@
 # References — TEMIX Part 2
 
 Authoritative external documentation cited by the 14-slide deck. All URLs were
-resolved (HTTP 200) on 2026-12-18 before the deck was finalised.
+resolved (HTTP 200) on 2026-12-18 and re-checked on 2026-12-21 before
+submission.
 
 ## Databases and query engines
 

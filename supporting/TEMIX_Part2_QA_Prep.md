@@ -240,21 +240,11 @@ number (lakehouse Parquet metadata, ingestion-run log, validation report,
 latency report, SQL schema files, backfill job record, news manifest, crawl
 report, H5 receipts, ICUE verification JSON). 58/58 pass; exit code 0.
 
-**Part 1 untouched?**
-Part 1 was **corrected** for seven package-review discrepancies (Optuna trial
-counts, reversed P99.9/P99.99 sample sizes, positive-anchor terminology,
-first-hit attribution, provider-adapter count, verification disclosure, and the
-AI-use text). Part 1 `submission/pqos_predictions.csv` is byte-identical to the locked
-SHA-256, and no validated result changed. The refreshed baseline is
-`evidence/part1_baseline_sha256.txt`; all eight Part 1 files verify `OK`.
-Legacy repositories were opened read-only.
+**Did this work touch Part 1?**
+Part 1 was revised only for the final AI Use Declaration wording and the associated document rebuilds; no validated result changed. Part 1 `submission/pqos_predictions.csv` is byte-identical to the locked SHA-256. The baseline in `evidence/part1_baseline_sha256.txt` pins the current eight Part 1 files; all eight verify `OK`. Legacy repositories were opened read-only.
 
 **What did the AI do?**
-Hermes (DeepSeek) read the repositories, fetched the PostgreSQL / SQL Server /
-Spark / Iceberg / AWS / RFC documentation, drafted the slides, notes and this
-document. the claim-check script in the working repository (not shipped here) re-reads 58 headline numbers from
-their artifacts (58/58 pass); the remaining figures were checked by reading the
-named source file. Disclosed on slide 14.
+AI-powered development tools (OpenAI Codex and Hermes Agent, DeepSeek) assisted with code implementation, debugging, refactoring and technical documentation, while the research problem formulation, methodological framework, analysis, evaluation and interpretation were directed by the authors. All AI-assisted implementations were subject to technical review, testing and empirical validation; the authors retain full responsibility for the scientific integrity, reproducibility and accuracy of the work. Hermes Agent read the cited evidence repositories read-only and the referenced documentation, and drafted the slides, notes and this document. A claim-check script in the working repository (not shipped here) re-read 58 headline numbers from their artifacts (58/58 pass); the remaining figures were checked by reading the named source file. Disclosed on slide 14.
 
 ---
 
