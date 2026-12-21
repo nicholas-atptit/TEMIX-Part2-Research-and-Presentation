@@ -1,5 +1,3 @@
-# Presentation language revision
+# Presentation review
 
-Rebuilt the Vietnamese Beamer PDF and editable PowerPoint from the updated content specification. GitHub Actions run 50760696385 passed: both files contain 14 slides and all PowerPoint slides have embedded notes. Both artifacts and the generated LaTeX source were committed on this branch. Part 1 presentation file checksums were reconciled with the updated Part 1 revision branch.
-
-Pending before merging: full visual review of rendered slides and PowerPoint, rehearsal timing, and reference checks. The previous submission tags and main are unchanged.
+Run 50763204509 rebuilt the 14-slide Vietnamese case study deck and checked the PDF and embedded PowerPoint notes. The brief notes are prompts, not a timed 25-minute script. The one-billion-row scenario is a proposed design. The previous submission tag remains available.
