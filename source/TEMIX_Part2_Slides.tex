@@ -46,190 +46,190 @@
 % ---- slide 1
 \begin{frame}[t]
 \vspace{7mm}
-{\Large\bfseries\color{navy}Dữ liệu chứng khoán từ nhiều thị trường\par}\vspace{1.5mm}
-{\small Từ việc thu thập giá và tin tức đến cách lưu và kiểm tra dữ liệu\par}\vspace{1mm}
+{\Large\bfseries\color{navy}Bảng một tỷ dòng và thu thập dữ liệu web\par}\vspace{1.5mm}
+{\small Hai bài toán kỹ thuật qua ví dụ giá cổ phiếu và tin tức\par}\vspace{1mm}
 {\footnotesize\color{muted}Lương Minh Quân\par}\vspace{2mm}
 {\color{navy}\hrule height 0.5pt}\vspace{3mm}
-{\footnotesize \textbf{Quản lý dữ liệu}\par}\vspace{0.8mm}
-{\footnotesize\itshape Hai công ty cùng dùng mã SCC. Làm sao lưu đúng giá của từng công ty?\par}\vspace{2.5mm}
-{\footnotesize \textbf{Thu thập dữ liệu}\par}\vspace{0.8mm}
-{\footnotesize\itshape Một lần chạy thiếu 239 bản tin. Lỗi nằm ở đâu?\par}\vspace{2.5mm}
+{\footnotesize \textbf{Câu 1. Với một tỷ dòng, làm sao thêm, sửa, xóa và truy vấn hiệu quả?}\par}\vspace{0.8mm}
+{\footnotesize\itshape Em sẽ chia dữ liệu theo tháng, ghi theo lô và đo thời gian chờ khi nhiều người cùng truy cập.\par}\vspace{2.5mm}
+{\footnotesize \textbf{Câu 2. Khi thu thập dữ liệu web, lỗi nào thường gặp và xử lý thế nào?}\par}\vspace{0.8mm}
+{\footnotesize\itshape Em sẽ phân biệt lỗi truy cập, lỗi đọc trang và dữ liệu thiếu để chọn cách xử lý.\par}\vspace{2.5mm}
 {\scriptsize\textbf{} \par}
 \vfill{\scriptsize\color{muted}\par}
 \vspace{1mm}
 \end{frame}
 
 % ---- slide 2
-\section{Quản lý dữ liệu}
+\section{Câu 1}
 \begin{frame}[t]
-\frametitle{Em dùng dữ liệu giá để làm gì?}
+\frametitle{Bảng một tỷ dòng sẽ được dùng thế nào?}
 \vspace{2mm}
-{\small\bfseries Nghiên cứu trên 5 thị trường}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize VSEF tập hợp khoảng 11,8 triệu dòng giá của 253 mã.\par}\vspace{2mm}
-{\small\bfseries Làm việc với từng mã}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Trong MarketLab, em lưu giá theo ngày để tra cứu và đối chiếu với dự báo.\par}\vspace{2mm}
+{\small\bfseries Giả định}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em dùng PostgreSQL. Mỗi nguồn gửi giá theo ngày. Phần lớn dữ liệu là giá mới, đôi khi nguồn sửa giá cũ.\par}\vspace{2mm}
+{\small\bfseries Cách tổ chức bảng}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em chia bảng theo tháng. Trong mỗi tháng, bộ ba mã nội bộ, nguồn và ngày giao dịch phải là duy nhất.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Làm sao biết một dòng giá thuộc đúng công ty?\par}
-\vspace{1.2mm}{\tiny\color{muted}Nguồn số liệu: \texttt{evidence/PART2\_EVIDENCE\_BASE\_EN.md}.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Khi tra giá một tháng, hệ thống có thể bỏ qua các tháng còn lại.\par}
+\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, §5.12 và §11.3. Ví dụ SCC từ VSEF.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 3
 \begin{frame}[t]
-\frametitle{Một mã SCC, hai công ty}
+\frametitle{Thêm dữ liệu theo lô}
 \vspace{2mm}
-{\small\bfseries Philippines · Sàn PSE}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize SCC là mã của Semirara.\par}\vspace{2mm}
-{\small\bfseries Thái Lan · Sàn SET}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize SCC là mã của Siam Cement.\par}\vspace{2mm}
+{\small\bfseries Nạp vào bảng tạm}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em dùng COPY để nạp cả tệp, rồi kiểm tra ngày, mã và các dòng trùng ngay trong lô.\par}\vspace{2mm}
+{\small\bfseries Ghi vào bảng chính}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em thêm các dòng mới theo từng lô. Nếu khóa đã có, em so giá trước khi quyết định bỏ qua hay kiểm tra lại.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Nếu bỏ thông tin sàn, có 1.023 cặp mã và ngày dễ bị nhầm trong mẫu.\par}
-\vspace{1.2mm}{\tiny\color{muted}\texttt{spark\_schema.py}; MarketLab \texttt{sql/02}; PostgreSQL §11.9, §7.6, §65.5.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Lô nhỏ dễ chạy lại khi lỗi. Lô quá nhỏ lại tốn nhiều lần gửi và xác nhận.\par}
+\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, §14.4, COPY và INSERT. Ví dụ nhập lại tệp từ MarketLab.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 4
 \begin{frame}[t]
-\frametitle{MarketLab phân biệt hai cổ phiếu thế nào?}
+\frametitle{Sửa đúng dòng khi nguồn đính chính giá}
 \vspace{2mm}
-{\small\bfseries Khi thêm cổ phiếu}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Em dùng cả thị trường và mã giao dịch để xác định cổ phiếu.\par}\vspace{2mm}
-{\small\bfseries Khi lưu giá}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Mỗi cổ phiếu có một mã nội bộ. Bảng giá dùng mã này để liên kết với đúng cổ phiếu.\par}\vspace{2mm}
+{\small\bfseries Tìm dòng cần sửa}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em lọc theo ngày, mã nội bộ và nguồn. Em chỉ cập nhật khi giá hiện tại khác giá đã xác nhận.\par}\vspace{2mm}
+{\small\bfseries Tránh ghi đè thay đổi của người khác}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em kiểm tra giá cũ ngay trong lệnh UPDATE. Nếu không có dòng nào khớp, em đọc lại trước khi sửa.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Hai công ty cùng mã SCC vẫn có thể có hai lịch sử giá riêng.\par}
-\vspace{1.2mm}{\tiny\color{muted}MarketLab \texttt{sql/01}, \texttt{02}, \texttt{06}; biên bản kiểm thử sản phẩm. Đồ án môn Hệ quản trị CSDL.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Khi sửa nhiều dòng, em chia nhỏ giao dịch để giảm thời gian giữ khóa.\par}
+\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, UPDATE, §13.2 và §13.3.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 5
 \begin{frame}[t]
-\frametitle{Nạp cùng một tệp hai lần thì sao?}
+\frametitle{Xóa vài dòng và xóa cả tháng khác nhau thế nào?}
 \vspace{2mm}
-{\small\bfseries Nếu giá giống lần trước}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize MarketLab bỏ qua dòng đã có để tránh lưu hai lần.\par}\vspace{2mm}
-{\small\bfseries Nếu giá khác lần trước}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Hệ thống báo lỗi để em kiểm tra lại trước khi thay đổi dữ liệu.\par}\vspace{2mm}
+{\small\bfseries Một số dòng bị sai}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em dùng DELETE theo khóa. Nếu có nhiều dòng, em chọn từng nhóm khóa để xóa và theo dõi tiến trình VACUUM.\par}\vspace{2mm}
+{\small\bfseries Cả tháng đã hết hạn lưu trữ}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em kiểm tra phạm vi và bản lưu, rồi tách phân vùng tháng đó khỏi bảng trước khi xóa hẳn.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Chạy lại sau sự cố vẫn cần kiểm tra cả giá trị của từng dòng.\par}
-\vspace{1.2mm}{\tiny\color{muted}MarketLab \texttt{sql/06}, báo cáo backfill; VNFinLake \texttt{live/archive.py}; báo cáo kiểm tra ledger.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Tách cả tháng tránh xóa từng dòng, nhưng vẫn cần chọn lúc ít tranh chấp khóa.\par}
+\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, §5.12.2.2 và §24.1.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 6
 \begin{frame}[t]
-\frametitle{Khi danh sách cổ phiếu thay đổi}
+\frametitle{Truy vấn nào cần chỉ mục nào?}
 \vspace{2mm}
-{\small\bfseries Câu hỏi khi làm nghiên cứu}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Vào ngày em đang phân tích, những mã nào thuộc rổ chỉ số?\par}\vspace{2mm}
-{\small\bfseries Cách em lưu lịch sử}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Em lưu khoảng thời gian mỗi mã có mặt trong rổ để tra lại theo ngày.\par}\vspace{2mm}
+{\small\bfseries Giá của một cổ phiếu từ một nguồn trong một năm}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em dùng chỉ mục B-tree theo thứ tự mã nội bộ, nguồn, ngày. Hai cột đầu có giá trị cố định, cột cuối là khoảng ngày.\par}\vspace{2mm}
+{\small\bfseries Giá của cả thị trường trong một ngày}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em lọc ngày để chọn đúng tháng, rồi thử chỉ mục bắt đầu bằng ngày và so với quét phân vùng.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Danh sách hôm nay có thể khác danh sách của năm trước.\par}
-\vspace{1.2mm}{\tiny\color{muted}VNFinLake \texttt{pipeline/state.py}, biên bản V5; bảng point-in-time; PostgreSQL §5.13, §24.1.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Mỗi chỉ mục làm tăng dung lượng và chi phí ghi. Em chỉ giữ nếu đo được lợi ích.\par}
+\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, §11.3 và §14.1.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 7
 \begin{frame}[t]
-\frametitle{Nếu bảng giá có một tỷ dòng}
+\frametitle{Điều gì dễ chậm khi bảng lớn lên?}
 \vspace{2mm}
-{\small\bfseries Thêm và sửa dữ liệu}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Em sẽ nạp theo lô, kiểm tra dòng trùng và đo xem việc cập nhật có làm các lượt ghi khác phải chờ.\par}\vspace{2mm}
-{\small\bfseries Xóa và tra cứu}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Em sẽ thử chia dữ liệu theo tháng và tạo chỉ mục theo mã, ngày để tra cứu.\par}\vspace{2mm}
+{\small\bfseries Đọc quá nhiều dữ liệu}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Nếu truy vấn chậm, em xem kế hoạch thực thi để biết đã đọc bao nhiêu dòng và có bỏ qua các tháng ngoài khoảng cần tìm không.\par}\vspace{2mm}
+{\small\bfseries Nhiều tiến trình cùng ghi}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em đo thời gian chờ khóa, lượng nhật ký ghi và tốc độ ổ đĩa. Khi tải tăng, em thử giảm số lô chạy đồng thời.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Đây là phương án em đề xuất. Em chưa chạy thử trên một tỷ dòng.\par}
-\vspace{1.2mm}{\tiny\color{muted}Kết quả đo: lakehouse và MarketLab; phần 1 tỷ dòng là phân tích thiết kế.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Tăng số tiến trình có thể làm cả truy vấn và thao tác ghi chậm hơn.\par}
+\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, §14.1, §27.2 và §28.3.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 8
 \begin{frame}[t]
-\frametitle{Em sẽ thử với những truy vấn nào?}
+\frametitle{Kiểm tra phương án trên một tỷ dòng}
 \vspace{2mm}
-{\small\bfseries Tra lịch sử một cổ phiếu}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Lấy giá của SCC trên sàn SET trong một năm.\par}\vspace{2mm}
-{\small\bfseries So sánh cả thị trường}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Lấy giá đóng cửa của tất cả cổ phiếu trên một sàn trong cùng ngày.\par}\vspace{2mm}
+{\small\bfseries Thử cùng một khối lượng công việc}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em sẽ so bảng gốc với bảng chia theo tháng, sau đó thử thêm chỉ mục. Mỗi lần đều vừa nạp giá vừa chạy hai truy vấn mẫu.\par}\vspace{2mm}
+{\small\bfseries Đo cả tốc độ và độ chính xác}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em đo số dòng ghi mỗi giây, thời gian phản hồi p95 và dung lượng. Sau khi ngắt rồi chạy lại, em kiểm tra dòng thiếu và trùng.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Em sẽ so thời gian đọc và ghi trước và sau khi thêm chỉ mục.\par}
-\vspace{1.2mm}{\tiny\color{muted}Kết quả đo: lakehouse và MarketLab; phần 1 tỷ dòng là phân tích thiết kế.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Đây là kế hoạch thử nghiệm. Em chưa đo hiệu năng trên một tỷ dòng.\par}
+\vspace{1.2mm}{\tiny\color{muted}Thiết kế thử nghiệm đề xuất. PostgreSQL 17, EXPLAIN và pg\_stat\_statements.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 9
-\section{Thu thập dữ liệu}
+\section{Câu 2}
 \begin{frame}[t]
-\frametitle{90 lần lấy giá, không có dòng nào dùng được}
+\frametitle{Khi nào cần giảm tốc độ hoặc dừng thu thập?}
 \vspace{2mm}
-{\small\bfseries Lần thu thập 30 mã thuộc PSEi}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize 49 lượt trả về dữ liệu rỗng. 30 lượt không tìm được mã tương ứng ở nguồn.\par}\vspace{2mm}
-{\small\bfseries 11 lượt còn lại}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Máy chủ báo không tìm thấy địa chỉ được yêu cầu, tức lỗi HTTP 404.\par}\vspace{2mm}
+{\small\bfseries Trước khi lấy dữ liệu}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em kiểm tra điều khoản, robots.txt và quyền truy cập. Nếu nguồn có API phù hợp, em ưu tiên dùng API.\par}\vspace{2mm}
+{\small\bfseries Khi nguồn giới hạn số yêu cầu}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em giới hạn tốc độ theo từng nguồn. Gặp HTTP 429, em chờ theo Retry-After nếu có, rồi thử lại với số lần giới hạn.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Mỗi nguyên nhân cần một cách kiểm tra khác nhau.\par}
-\vspace{1.2mm}{\tiny\color{muted}Báo cáo crawl EOD; báo cáo provider news v1.1, manifest và capability matrix.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Nếu nguồn từ chối quyền truy cập, em dừng và kiểm tra quyền với bên cung cấp.\par}
+\vspace{1.2mm}{\tiny\color{muted}RFC 9309, RFC 6585 §4 và RFC 9110 §10.2.3.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 10
 \begin{frame}[t]
-\frametitle{Vì sao lần sau lại thiếu 239 bản tin?}
+\frametitle{Vì sao 90 lượt lấy giá đều thất bại?}
 \vspace{2mm}
-{\small\bfseries Hai lần đầu}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Mỗi lần em thu được 3.049 bản ghi tin tức.\par}\vspace{2mm}
-{\small\bfseries Lần thứ ba}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Em thu được 2.810 bản ghi. Nguồn IDX gặp lỗi tạm thời.\par}\vspace{2mm}
+{\small\bfseries 49 lượt trả về rỗng và 30 lượt không khớp mã}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Với kết quả rỗng, em sẽ kiểm tra ngày giao dịch và nội dung trả về. Với lỗi mã, em sẽ đối chiếu cách ghi mã của từng nguồn.\par}\vspace{2mm}
+{\small\bfseries 11 lượt trả về HTTP 404}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em sẽ kiểm tra lại đường dẫn và xem nguồn còn cung cấp dữ liệu cho mã đó hay không.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Em đánh dấu lần thu thập bị thiếu để tránh hiểu nhầm là thị trường ít tin hơn.\par}
-\vspace{1.2mm}{\tiny\color{muted}Báo cáo crawl EOD; báo cáo provider news v1.1, manifest và capability matrix.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Cả 90 lượt đều không có dòng dùng được. Gọi lại cùng một địa chỉ chưa chắc giúp ích.\par}
+\vspace{1.2mm}{\tiny\color{muted}VSEF, báo cáo thu thập giá cuối ngày cho 30 mã thuộc PSEi.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 11
 \begin{frame}[t]
-\frametitle{Kiểm tra lại bằng dữ liệu đã lưu}
+\frametitle{Trang vẫn mở được nhưng lại thiếu giá}
 \vspace{2mm}
-{\small\bfseries Em giữ lại đầu vào của lần thu thập thứ ba}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Sau đó em chạy lại bước xử lý mà không gọi tới trang web.\par}\vspace{2mm}
-{\small\bfseries Kết quả lần chạy lại}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Vẫn có 2.810 bản ghi và nội dung đầu ra khớp với lần trước.\par}\vspace{2mm}
+{\small\bfseries Trang tải dữ liệu bằng JavaScript}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em so nội dung tải về với bảng đang thấy trên trình duyệt. Nếu cần, em dùng API được phép hoặc chờ bảng tải xong trên trình duyệt.\par}\vspace{2mm}
+{\small\bfseries Trang đổi bố cục}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em kiểm tra các trường bắt buộc trên trang mẫu. Nếu thiếu mã, ngày hoặc giá, em giữ riêng bản lỗi để sửa cách đọc.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Chạy lại giúp kiểm tra cách xử lý. 239 bản ghi thiếu vẫn chưa được bổ sung.\par}
-\vspace{1.2mm}{\tiny\color{muted}Báo cáo crawl EOD; báo cáo provider news v1.1, manifest và capability matrix.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries HTTP 200 chỉ cho biết yêu cầu thành công. Em vẫn cần kiểm tra dữ liệu lấy được.\par}
+\vspace{1.2mm}{\tiny\color{muted}Tình huống minh họa. Tài liệu Playwright về locators và auto-waiting.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 12
 \begin{frame}[t]
-\frametitle{Em đã chạy thử trên AWS như thế nào?}
+\frametitle{Nếu chương trình dừng giữa chừng thì sao?}
 \vspace{2mm}
-{\small\bfseries Đồ án VNFinLake}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Em thu thập dữ liệu của 30 mã VN30 từ DNSE và lưu từng đợt lên Amazon S3.\par}\vspace{2mm}
-{\small\bfseries Một phiên chiều ngày 02/12/2026}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Trong 36.586 sự kiện, khoảng 95\% mất tối đa 5,75 giây để đi từ nguồn đến S3.\par}\vspace{2mm}
+{\small\bfseries Tránh bỏ sót trang}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em chỉ lưu mốc tiếp tục sau khi ghi dữ liệu thành công. Khi chạy lại, em kiểm tra trang cuối và các mã còn thiếu ngày.\par}\vspace{2mm}
+{\small\bfseries Tránh ghi trùng}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em dùng khóa duy nhất khi ghi giá. Nếu phải đọc lại một trang, em so từng dòng với dữ liệu đã lưu.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Số đo này chỉ phản ánh một phiên giao dịch.\par}
-\vspace{1.2mm}{\tiny\color{muted}VNFinLake: báo cáo độ trễ V4, nghiệm thu V5, shutdown manifest.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Một mã đã có dữ liệu vẫn có thể thiếu một số ngày giao dịch.\par}
+\vspace{1.2mm}{\tiny\color{muted}VSEF, cơ chế chạy tiếp của chương trình lấy giá và giới hạn hiện tại.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 13
 \begin{frame}[t]
-\frametitle{Điều gì xảy ra khi mất kết nối?}
+\frametitle{Làm sao phát hiện thiếu 239 bản tin?}
 \vspace{2mm}
-{\small\bfseries Cách em kiểm tra}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Em giả lập mất kết nối rồi theo dõi thời gian hệ thống hoạt động trở lại.\par}\vspace{2mm}
-{\small\bfseries Kết quả}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Sau 111 giây, hệ thống phục hồi. Em không tìm thấy bản ghi trùng trong lần thử này.\par}\vspace{2mm}
+{\small\bfseries Hai lần đầu có 3.049 bản ghi mỗi lần}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Lần thứ ba chỉ có 2.810 bản ghi. Nhật ký cho thấy nguồn IDX gặp lỗi tạm thời.\par}\vspace{2mm}
+{\small\bfseries Chạy lại từ dữ liệu đã lưu vẫn cho 2.810 bản ghi}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em sẽ lấy bù phần IDX bị lỗi khi nguồn hoạt động lại, rồi đối chiếu từng bản ghi theo nguồn và thời gian.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Em chưa đo được số sự kiện bị mất trong lúc gián đoạn.\par}
-\vspace{1.2mm}{\tiny\color{muted}\texttt{rate\_limit.py}, \texttt{live/state.py}; biên bản V5; RFC 6585.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Chạy lại cho cùng kết quả chỉ xác nhận bước xử lý. Dữ liệu đầu vào vẫn có thể thiếu.\par}
+\vspace{1.2mm}{\tiny\color{muted}VSEF, báo cáo thu thập tin v1.1, nhật ký IDX và kết quả chạy lại.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 14
 \section{Kết luận}
 \begin{frame}[t]
-\frametitle{Hai điều em rút ra khi làm dữ liệu}
+\frametitle{Hai việc cần kiểm tra trước khi dùng dữ liệu}
 \vspace{2mm}
-{\small\bfseries Trước khi gộp hai dòng giá}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Em kiểm tra xem chúng có thuộc cùng một cổ phiếu trên cùng thị trường hay không.\par}\vspace{2mm}
-{\small\bfseries Khi số lượng bản tin giảm}\par\vspace{1mm}\vspace{2mm}
-\vspace{2mm}{\footnotesize Em kiểm tra nguồn nào bị thiếu trước khi đưa ra nhận xét về thị trường.\par}\vspace{2mm}
-\vspace{2mm}{\footnotesize \textbf{Sử dụng AI.} Codex, Hermes Agent, Claude Code và ChatGPT hỗ trợ viết mã, kiểm tra số liệu, biên tập, dịch, soạn slide và lời trình bày.\par}\vspace{2mm}
+{\small\bfseries Bảng một tỷ dòng}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em nạp theo lô, sửa và xóa theo khóa, tách tháng đã hết hạn và chọn chỉ mục theo truy vấn. Em sẽ đo khi có cả người đọc và người ghi.\par}\vspace{2mm}
+{\small\bfseries Thu thập dữ liệu web}\par\vspace{1mm}\vspace{2mm}
+\vspace{2mm}{\footnotesize Em phân loại lỗi theo nguồn, chỉ thử lại khi phù hợp và đối chiếu phần còn thiếu sau mỗi lần chạy.\par}\vspace{2mm}
+\vspace{2mm}{\footnotesize \textbf{Sử dụng AI.} Codex, Hermes Agent, Claude Code và ChatGPT hỗ trợ viết mã, kiểm tra số liệu, biên tập, dịch và soạn bài trình bày.\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Em cần biết mỗi con số đến từ đâu và có thể kiểm tra lại bằng cách nào.\par}
-\vspace{1.2mm}{\tiny\color{muted}Ví dụ SCC và báo cáo thu thập tin tức v1.1.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Em đã kiểm tra các ví dụ thu thập dữ liệu. Phương án một tỷ dòng vẫn cần thử nghiệm.\par}
+\vspace{1.2mm}{\tiny\color{muted}Dự án MarketLab và VSEF. Tài liệu PostgreSQL, RFC và Playwright.\par}\vspace{0.3mm}
 \end{frame}
 
 \end{document}
