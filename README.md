@@ -7,7 +7,7 @@ kept); this README and the research documentation are in English.
 
 Submission repository for **Part 2** of the TEMIX technical assessment: a
 14-slide research presentation answering two questions about data engineering
-at scale, delivered as a 25-minute talk plus 20 minutes of Q&A. Part 1 (5G
+at scale, prepared for a 25-minute slot plus 20 minutes of Q&A. Part 1 (5G
 smart-port feasibility and predictive QoS) is a separate repository and is not
 included here.
 
@@ -71,18 +71,13 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
 3. **An honest evidence boundary.** Claims are labelled implemented, tested, run, limit or next; measured figures come from named artifacts, unbuilt work is marked as such, and
    the failed recall gate (0.778 < 0.80; 0/40 freeze events recovered) and the
    missing robots.txt reader are stated openly.
-4. **A presentation package built for scrutiny.** Fourteen 16:9 frames with
-   consistent evidence labels, a full Vietnamese speaking script embedded as speaker notes (about 25 minutes, estimated), a technical Q&A preparation, a 19-source
-   reference list and a detailed evidence summary.
+4. Vietnamese slides with embedded speaking notes, supported by technical Q&A and an evidence summary.
 
 ---
 
 ## 4. Methodology and evidence standard
 
-- **Claim classes.** Slides mark claims with one of five labels:
-  `IMPL` (code exists), `TEST` (tested, with results), `RUN` (executed on real data
-  or infrastructure), `LIMIT` (current limitation) or `NEXT` (not done). The
-  definitions and sources are in `evidence/PART2_EVIDENCE_BASE_EN.md`.
+- The talk describes measured outcomes in plain language. Slides 7–8 present a proposed design for a billion rows.
 - **Read-only evidence.** All measurements are read-only queries against
   already-existing Parquet/JSON/CSV artifacts from six systems the author owns:
   VSEF lakehouse, PIT, H5, model-decay ledger, VNFinLake, MarketLab VN30, news
@@ -92,12 +87,7 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
   artifacts (73/73 matched). Remaining figures were
   verified by reading the named source file. The 19 external references were
   checked against their pages and are listed in `references/REFERENCES.md`.
-- **Talk structure.** Slide 1 states the two questions, scope and evidence
-  labels; slide 2 the systems built; slides 3–8 answer Question 1 (schema
-  design, lakehouse pipeline, insert, update and delete, query, bottlenecks and
-  measurement plan); slides 9–12 answer Question 2 (failure classification, the
-  AWS collector, rate limits and recovery, data governance); slides 13–14 cover
-  research contributions, conclusions and AI use.
+- Slides 2–8 cover stock identifiers, price imports, historical records and scaling. Slides 9–13 cover collection failures, replay, latency and recovery.
 
 ---
 
@@ -221,20 +211,20 @@ speaker notes live there and are embedded in the PPTX notes pane.
 
 Slide-by-slide structure (English summary of the Vietnamese titles):
 
-1. Billion-row tables and web data acquisition
-2. Systems built and verified
-3. Database design: keys and constraints
-4. Lakehouse pipeline
-5. Insert: idempotent reruns
-6. Update and delete: append, then move a pointer
-7. Query: keys, indexes and partitions
-8. Bottlenecks at one billion rows and what to measure
-9. Real crawl results and failure classes
-10. VNFinLake: live collection operated on AWS (removed 2026-12-07)
-11. Rate limits and recovery
-12. Data governance: schema, duplicates, identity, access
-13. Research contributions: point-in-time data and reproducibility
-14. Conclusions and AI use
+1. Two questions from market data projects
+2. Price data across five markets
+3. Two companies with the same ticker
+4. Stock identifiers in MarketLab
+5. Repeating a price import
+6. Historical index membership
+7. Proposed operations on a billion-row table
+8. Comparing two common queries
+9. Why 90 attempts yielded no usable prices
+10. A shortfall of 239 news records
+11. Reprocessing saved inputs
+12. Measuring AWS collection latency
+13. Testing recovery after a disconnect
+14. Lessons and AI disclosure
 
 ---
 
@@ -253,11 +243,7 @@ PPTX with the speaker notes.
 
 Verification status of this package:
 
-- Deck: 14 slides, 16:9, PDF and editable PPTX with notes on 14/14
-  slides; every page rendered and inspected.
-- Talk length: a full script of about 4,700 written Vietnamese syllables, roughly
-  5,000 spoken with English terms; about 25 minutes at 200–220 per minute. This
-  is an estimate; it has not been timed aloud.
+- The deck has 14 slides. The embedded Vietnamese notes are short speaking prompts. The 25-minute slot includes time to explain examples and has not been timed aloud.
 - References: 19 sources, listed in `references/REFERENCES.md`.
 - Cross-check: no Part 1 deliverable is included in this repository. The eight
   Part 1 files pinned in `evidence/part1_baseline_sha256.txt` match the current
@@ -301,4 +287,4 @@ this repository) and Claude Code (audit, fact checks, rewriting, Vietnamese tran
 deck and its companion documents). A
 claim-check pass re-read 73 headline claims from their source artifacts (73/73
 matched); the remaining figures were checked by reading the named source file.
-Slide 14 and the speaker notes carry the same declaration.
+ChatGPT also assisted with restructuring the talk around two examples and rewriting the Vietnamese slides and notes. Slide 14 summarizes tool use.
