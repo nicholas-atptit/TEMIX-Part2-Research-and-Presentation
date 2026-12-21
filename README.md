@@ -11,7 +11,8 @@ included here.
 **Final submission artifacts:**
 [Slides PDF](presentation/TEMIX_Part2_Slides.pdf) ·
 [Slides PPTX (editable)](presentation/TEMIX_Part2_Slides.pptx) ·
-[Beamer source](source/TEMIX_Part2_Slides.tex) ·
+[Deck source](source/build_slides.py) ·
+[Beamer (generated)](source/TEMIX_Part2_Slides.tex) ·
 [Speaker notes](supporting/TEMIX_Part2_Speaker_Notes.md) ·
 [Q&A preparation](supporting/TEMIX_Part2_QA_Prep.md) ·
 [References](references/REFERENCES.md) ·
@@ -72,8 +73,8 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
    the failed recall gate (0.778 < 0.80; 0/40 freeze events recovered) and the
    missing robots.txt reader are stated openly.
 4. **A presentation package built for scrutiny.** Fourteen 16:9 frames with
-   consistent evidence labels, 3,467 words of embedded speaker notes
-   (about 24:55 at 139 words/min), a technical Q&A preparation, a 16-source
+   consistent evidence labels, 3,458 words of embedded speaker notes
+   (about 24:53 at 139 words/min), a technical Q&A preparation, a 16-source
    reference list and a detailed evidence summary.
 
 ---
@@ -87,7 +88,7 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
 - **Read-only evidence.** All measurements are read-only queries against
   already-existing Parquet/JSON/CSV artifacts from six systems the author owns:
   VSEF lakehouse, PIT, H5, model-decay ledger, VNFinLake, MarketLab VN30, news
-  ingestion v1–v1.6 and ICUE. No legacy system was modified and no experiment
+  ingestion v1–v1.6 and ICUE. No source system was modified and no experiment
   was re-run for this presentation.
 - **Verification standard.** A claim-check pass re-read 58 headline numbers
   from their named source artifacts (58/58 matched). Remaining figures were
@@ -113,7 +114,8 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
   (19,913,544 seed rows and 6,637,848 collapsed rows, `WITHOUT ROWID`,
   65,536-row batches, 91/91 checks pass); an AWS lake ingestion pipeline with
   DynamoDB conditional writes (`IfNoneMatch="*"`), fenced leases, shared
-  rate-limit reservation, micro-batching and a durable journal (provider→S3
+  rate-limit reservation, micro-batching and a pending-batch
+   journal (on ephemeral storage, not yet durable) (provider→S3
   P95 5.75 s over 36,586 events; 10 rounds × 12 processes → exactly one winner
   per round); a SQL Server 2025 VN30 database (13 tables, 10 triggers,
   4 secondary indexes, 4 views, 4 procedures, 16 business queries, 44 SQL
@@ -183,7 +185,7 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
   are private and are **not** redistributed here; only the measured figures and
   the mechanism descriptions are reported.
 - Every measurement is a read-only query against already-existing
-  Parquet/JSON/CSV artifacts. No legacy system was modified and no experiment
+  Parquet/JSON/CSV artifacts. No source system was modified and no experiment
   was re-run for this presentation.
 - Numbers are reported as measured on a single machine or a single deployment.
   They are not engine benchmarks and are not claimed to be reproducible on
@@ -202,80 +204,65 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
 
 ```
 presentation/   TEMIX_Part2_Slides.pdf   14 slides, 16:9 (the delivered deck)
-                TEMIX_Part2_Slides.pptx   same deck, editable, notes embedded
-source/         TEMIX_Part2_Slides.tex   LaTeX Beamer source (self-contained:
-                                         TikZ only, no external images)
+                TEMIX_Part2_Slides.pptx  same content, editable, notes embedded
+source/         build_slides.py          slide content; generates both decks
+                TEMIX_Part2_Slides.tex   generated LaTeX Beamer source
 evidence/       PART2_EVIDENCE_BASE_EN.md   research evidence summary (EN)
                 PART2_REVIEW_SUMMARY_VI.md  same evidence in Vietnamese, with
                                             the implemented/not-implemented split
                 part1_baseline_sha256.txt   hashes of the eight Part 1 files
                                             pinned for cross-repository checks
-supporting/     TEMIX_Part2_Speaker_Notes.md  per-slide notes, ~24:55 at 139 wpm
+supporting/     TEMIX_Part2_Speaker_Notes.md  per-slide notes, ~24:53 at 139 wpm
                 TEMIX_Part2_QA_Prep.md        technical Q&A preparation
-references/     REFERENCES.md             16 cited sources, all resolved
+references/     REFERENCES.md             16 cited sources
 candidate_brief/  the official Part 2 brief and the package overview
 ```
 
-The speaker notes and Q&A preparation are kept in `supporting/`, separately
-from the deck, so the delivered PDF/PPTX stays clean.
+The Q&A preparation is kept in `supporting/`, separately from the deck. The
+speaker notes live there and are embedded in the PPTX notes pane.
 
-Slide-by-slide structure, all 14 frames:
+Slide-by-slide structure:
 
-1. Title: "A billion rows, and a web that does not cooperate" — the two
-   questions, the evidence labels (code / demonstrated / limit / proposed /
-   assumption) and the Q1 workload assumptions.
-2. Evidence base: six systems, what exists and what was measured.
-3. Q1 reference architecture: one store, one control plane, one read model.
-4. Q1 insert: stage, sort, write once, make retries harmless.
-5. Q1 update: append the correction, release it with a pointer.
-6. Q1 delete: drop the partition, not a million rows.
-7. Q1 query: three access paths, three mechanisms, the venue in the key.
-8. Q1 bottlenecks: six operations, six bottlenecks, the five numbers to
-   measure.
-9. Q2 acquisition reality check: a failure taxonomy, not a status code.
-10. Q2 reliability: pace locally, coordinate globally, state the loss window.
-11. Q2 schema change and source diversity: one schema, an adapter per source,
-    an honest capability matrix.
-12. Q2 deduplication and entity resolution: duplicates are auditable,
-    syndication is not corroboration, a ticker is not an identity.
-13. Q2 access restrictions and compliance: stop on 403, keep only what you may
-    keep, prove the bytes.
-14. Close, sources and AI use: six rules to ship, and what not to build.
+1. A billion rows, and a web that does not cooperate
+2. What I built, and what it measured
+3. Immutable partitions plus a small control plane
+4. Insert: stage, sort, write once, make retries harmless
+5. Update: append the correction, then move a pointer
+6. Delete: drop the partition, not the rows
+7. Query: read less data, and put the venue in the key
+8. What breaks first, and what I would measure
+9. Failures are data: classify every one
+10. Rate limits and recovery: pace centrally, state the loss window
+11. Changing sources: one schema, one adapter each
+12. Reprints are not proof, and a ticker is not an identity
+13. Permission first, then bytes you can prove
+14. Six rules, and what I would not build
 
 ---
 
 ## 9. Rebuilding and verification
 
-The PDF is compiled from the shipped Beamer source with `pdflatex` (run twice
-for references). Requirements: a TeX distribution with `beamer`, `tcolorbox`,
-`tikz`, `booktabs`, `lmodern`, `csquotes`, and the `newunicodechar` package
-used for the Vietnamese and mathematical glyphs.
+Edit the slide content in `source/build_slides.py` (and the notes in
+`supporting/TEMIX_Part2_Speaker_Notes.md`), then run from the repository root:
 
 ```
-cd source
-pdflatex -interaction=nonstopmode -halt-on-error TEMIX_Part2_Slides.tex
-pdflatex -interaction=nonstopmode -halt-on-error TEMIX_Part2_Slides.tex
+uv run --no-project --with python-pptx==1.0.2 python source/build_slides.py
 ```
 
-The source uses `aspectratio=169` and contains no external graphics, so the
-compiled PDF is self-contained. The PPTX is an independent editable rendition
-of the same 14 frames with the speaker notes embedded per slide.
-
-The deck was checked for: 14 frames, 16:9 geometry, no overfull boxes, and no
-clipped text on any frame (verified by rendering every page and inspecting it).
+It writes the Beamer source, compiles the PDF with `pdflatex` (needs `beamer`,
+`tcolorbox`, `tikz`, `booktabs`, `lmodern`, `newunicodechar`) and writes the
+PPTX with the speaker notes.
 
 Verification status of this package:
 
-- Deck: 14 slides, 16:9, PDF 183,449 B; PPTX 99,626 B with notes on 14/14
-  slides.
-- Talk length: 3,467 words of embedded speaker notes ≈ 24:55 at 139 words per
-  minute (limit 25 minutes).
-- References: 16 sources; all URLs resolved before submission and listed in
-  `references/REFERENCES.md`.
-- Cross-check: no Part 1 deliverable is included in this repository, and the
-  Part 1 repository contains no Part 2 deliverable. The eight Part 1 files
-  pinned in `evidence/part1_baseline_sha256.txt` match the current Part 1
-  submission artifacts (refreshed after the final Part 1 document rebuild).
+- Deck: 14 slides, 16:9, PDF 147,525 B; PPTX 90,211 B with notes on 14/14
+  slides; every page rendered and inspected.
+- Talk length: 3,458 words of embedded speaker notes ≈ 24:53 at 139 words per
+  minute (limit about 25 minutes).
+- References: 16 sources, listed in `references/REFERENCES.md`.
+- Cross-check: no Part 1 deliverable is included in this repository. The eight
+  Part 1 files pinned in `evidence/part1_baseline_sha256.txt` match the current
+  Part 1 artifacts.
 
 ---
 
@@ -300,23 +287,17 @@ redistributed in this repository.
 
 ## 11. AI Use Declaration
 
-AI-powered development tools (OpenAI Codex and Hermes Agent, DeepSeek) were
-used to assist with code implementation, debugging, refactoring, and technical
-documentation, supporting development efficiency and code quality.
+OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation,
+debugging, refactoring, documentation and drafting the slides. Anthropic Claude
+Code assisted with the final consistency audit, language editing and layout.
 
-The research problem formulation, methodological framework, experimental
-design, analytical decisions, model evaluation, interpretation of findings, and
-research recommendations were directed by the authors.
-
-All AI-assisted implementations were subject to technical review, testing, and
-empirical validation. The authors retain full responsibility for the scientific
-integrity, reproducibility, and accuracy of the submitted work.
+The author directed the problem formulation, methods, analysis and conclusions,
+reviewed and tested the AI-assisted work, and takes full responsibility for it.
 
 Tools and verification: OpenAI Codex (analysis and reporting code in the
-systems whose evidence is cited) and Hermes Agent / DeepSeek (read-only review
-of the evidence repositories, documentation lookup, claim checking, and
-preparation of the Beamer source, PPTX rendition, speaker notes, Q&A
-preparation and this repository). A claim-check pass re-read 58 headline
-numbers from their source artifacts (58/58 matched); the remaining figures
-were checked by reading the named source file. Slide 14 and the speaker notes
-carry the same declaration.
+systems whose evidence is cited), Hermes Agent / DeepSeek (read-only review of
+the evidence repositories, documentation lookup, claim checking and drafting of
+this repository) and Claude Code (final audit and rebuild of the deck). A
+claim-check pass re-read 58 headline numbers from their source artifacts (58/58
+matched); the remaining figures were checked by reading the named source file.
+Slide 14 and the speaker notes carry the same declaration.

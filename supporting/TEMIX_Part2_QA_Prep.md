@@ -95,7 +95,7 @@ symbol+timeframe+date query reads 1 of 403 files, mean 29,285 rows/file.
 (b) Composite B-tree with the equality column first and covering INCLUDE
 columns: MarketLab `IX_DailyPrice_Date` and `IX_IndexMembership_Stock`; PostgreSQL
 §11.3 — leading equality columns bound the scan, INCLUDE columns are checked in
-the index. (c) Columnar for scans: 11,802,020 rows in 177 MB ≈ 15.7 B/row
+the index. (c) Columnar for scans: 11,802,020 rows in 177 MiB ≈ 15.7 B/row
 compressed against 100–300 B/row assumed raw; SQL Server documents ~10× for
 columnstore on this table class. Plus keyset pagination instead of OFFSET
 (§7.6: skipped rows are still computed), and BRIN on the time column for
@@ -241,10 +241,10 @@ latency report, SQL schema files, backfill job record, news manifest, crawl
 report, H5 receipts, ICUE verification JSON). 58/58 pass; exit code 0.
 
 **Did this work touch Part 1?**
-Part 1 was revised only for the final AI Use Declaration wording and the associated document rebuilds; no validated result changed. Part 1 `submission/pqos_predictions.csv` is byte-identical to the locked SHA-256. The baseline in `evidence/part1_baseline_sha256.txt` pins the current eight Part 1 files; all eight verify `OK`. Legacy repositories were opened read-only.
+The Part 1 documents were edited in a final audit (language, layout, AI declaration, and one misquoted calibration pair, now 0.86 predicted vs 0.74 observed); no validated result or model changed. Part 1 `submission/pqos_predictions.csv` is byte-identical to the locked SHA-256. The baseline in `evidence/part1_baseline_sha256.txt` pins the current eight Part 1 files; all eight verify `OK`. Source repositories were opened read-only.
 
 **What did the AI do?**
-AI-powered development tools (OpenAI Codex and Hermes Agent, DeepSeek) assisted with code implementation, debugging, refactoring and technical documentation, while the research problem formulation, methodological framework, analysis, evaluation and interpretation were directed by the authors. All AI-assisted implementations were subject to technical review, testing and empirical validation; the authors retain full responsibility for the scientific integrity, reproducibility and accuracy of the work. Hermes Agent read the cited evidence repositories read-only and the referenced documentation, and drafted the slides, notes and this document. A claim-check script in the working repository (not shipped here) re-read 58 headline numbers from their artifacts (58/58 pass); the remaining figures were checked by reading the named source file. Disclosed on slide 14.
+OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation, debugging, refactoring, documentation and drafting the slides. Anthropic Claude Code assisted with the final consistency audit, language editing and layout. The author directed the problem formulation, methods, analysis and conclusions, reviewed and tested the AI-assisted work, and takes full responsibility for it. Hermes Agent read the cited evidence repositories read-only. A claim-check script in the working repository (not shipped here) re-read 58 headline numbers from their artifacts (58/58 pass); the remaining figures were checked by reading the named source file. Disclosed on slide 14.
 
 ---
 

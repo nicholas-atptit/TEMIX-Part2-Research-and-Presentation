@@ -1,7 +1,7 @@
 # TEMIX Part 2 — Speaker notes (English)
 
 Deck: `TEMIX_Part2_Slides.pdf` / `.pptx` — 14 slides, 16:9.
-Total speaking time: **24 min 55 s** (≈138 words/min). Q&A: ~20 min.
+Total speaking time: **about 25 min** (3,458 words). Q&A: ~20 min.
 
 Labels used on slides: **IMPL** = code exists and was read; **DEMO** = a run log,
 hash or test proves it ran; **LIMIT** = code path that breaks at scale;
@@ -11,27 +11,27 @@ hash or test proves it ran; **LIMIT** = code path that breaks at scale;
 
 ## Slide 1 — Title: A billion rows, and a web that does not cooperate (1:25)
 
-Two questions: one, how you insert, update, delete and query a table with a
-billion records, and what breaks; two, what makes crawling hard and how to
-resolve it.
+Two questions, and my short answers first. For a table with a billion records:
+partition by time, append instead of editing, drop partitions instead of
+deleting rows, and measure before choosing the engine. For crawling: classify
+every failure, pace requests centrally, keep the raw data, and stop when access
+is refused.
 
-Ground rule for the whole talk: everything is anchored in systems I built and
-measured — a point-in-time market-data lakehouse, a live AWS collector, a SQL
-Server schema, a news-ingestion pipeline, and two reproducibility harnesses.
-I did not modify any of them for this talk.
+Everything comes from systems I built and measured: a point-in-time market-data
+lakehouse, a live AWS collector, a SQL Server schema, a news-ingestion pipeline
+and two reproducibility harnesses.
 
-Read the workload assumptions box aloud, because the whole of Q1 depends on it:
-append-mostly fact table, one billion rows at 100–300 bytes per row, natural
-key of tenant/market, entity, event time and source; point and short-range
-reads by entity and time; daily batch inserts, rare bulk corrections,
-occasional per-entity erasure, one primary store plus a columnar read copy,
-exact-once ingestion. Say plainly: a pure-OLTP or pure-scan workload would
-change the answer, and I will flag where.
+Question 1 depends on the workload, so here are my assumptions: an
+append-mostly fact table, one billion rows at 100-300 bytes per row, a key of
+market, entity, event time and source, reads by entity and time, daily batch
+inserts, rare corrections and erasures, one primary store plus a columnar read
+copy, and exactly-once ingestion. A pure-OLTP or pure-scan workload would change
+the answer.
 
-Then the five labels (IMPL / DEMO / LIMIT / SCALE / ASSUME) and the boundary:
-nothing here has processed a billion rows. Largest stored table 11.8 million;
-largest single file 19.9 million rows, validated through a SQLite ledger, not a
-1B-row database.
+The labels mark how much is proven, from code that exists to untested
+assumptions. One boundary up front: nothing here has processed a billion rows.
+
+---
 
 ## Slide 2 — Evidence base: six systems, one pattern (1:55)
 
@@ -39,7 +39,7 @@ Walk the table in one pass, not row by row in detail. The pattern: immutable
 measured evidence, plus a small mutable control plane.
 
 - VSEF lakehouse: 11,802,020 rows, 403 partitions and 403 files, 5 markets, 253
-  symbols, 177 MB on disk. Last rebuild read 18,122,374 rows, normalised
+  symbols, 177 MiB on disk. Last rebuild read 18,122,374 rows, normalised
   12,100,363, 0 failed files, 121 s single machine. The 5-market slice is
   202,174 rows behind a hashed dataset lock.
 - VSEF decay ledger: a SQLite exact-key ledger that cross-walked 19,913,544
@@ -61,7 +61,7 @@ measured evidence, plus a small mutable control plane.
   rows with 0 guard violations, and recomputed 2,160 values with a maximum
   difference of 1.11e-16.
 
-Then the boundary box, deliberately: no system here has processed a billion
+Then the bottom bar, deliberately: no system here has processed a billion
 rows.
 
 ## Slide 3 — Q1 reference architecture (1:45)
@@ -154,7 +154,7 @@ store with partition-local MERGE and a vacuum budget. Measure both.
 
 Drop the partition, not a million rows.
 
-Honest start: no legacy system does partition drop or bulk row delete. VSEF
+Honest start: none of my systems does partition drop or bulk row delete. VSEF
 replaces whole tables; VNFinLake keeps S3 versions and restores objects — 2,563
 objects, 214 MB, 52.6 s, in an isolated namespace, same region; MarketLab blocks
 deletes through foreign keys and guard triggers. So the partition lifecycle on
@@ -190,7 +190,7 @@ the index. Partition pruning in the VSEF lakehouse: 403 partitions equal 403
 files keyed market/timeframe/symbol; Spark discovers partition columns from the
 paths and prunes on them, so a symbol + timeframe + date query reads 1 of 403
 files, mean 29,285 rows per file. Columnar compression: 11,802,020 rows in
-177 MB, about 15.7 bytes per row compressed, against 100–300 bytes per row in my
+177 MiB, about 15.7 bytes per row compressed, against 100–300 bytes per row in my
 raw assumption; SQL Server documents roughly 10× for columnstore on this kind of
 table.
 
@@ -212,8 +212,8 @@ pagination.
 
 ## Slide 8 — Bottlenecks and trade-offs (1:50)
 
-Six operations, six bottlenecks, each anchored in something I ran — or in one
-case, explicitly not run.
+Six operations, six bottlenecks. For each one I will point to something I
+ran, or say that I did not run it.
 
 Bulk insert: index write amplification, WAL and statistics; index now against
 rebuild later; 12.1M rows rebuilt in 121 s with no index cost measured. Point
@@ -247,7 +247,7 @@ What failed is data, not a status code.
 Two real acquisitions. EOD crawl, 30 PSEi symbols, 90 attempts: 49 empty, 30
 mapping_missing, 11 failed with HTTP 404 — zero usable rows, reported as
 `partial_eod_with_public_provider_gaps` rather than as zero. News v1.1, 8
-disclosure providers: 3 returned records — HOSE 920, IDX 1,116, PSE EDGE 774 —
+provider adapters: 3 returned records — HOSE 920, IDX 1,116, PSE EDGE 774 —
 giving 2,810 canonical rows from 2,825 raw; SET and Bursa returned HTTP 403;
 GDELT BigQuery needs a billed project; GDELT bulk failed certificate
 validation; GDELT HTTP discovery is disabled. The pipeline has a closed status
@@ -347,7 +347,7 @@ not promoted.
 Entity resolution refuses when unproven: PIT entity candidates stay
 `UNRESOLVED`, 0 promoted, when only ticker and exchange exist, because an alias
 needs provenance and a validity window. The collision is real — SCC is Semirara
-on PSEi at 23.90 and Siam Cement on SET50 at 388.00, 1,023 dates apart by price.
+on PSEi at 23.90 and Siam Cement on SET50 at 388.00, with different prices on 1,023 shared dates.
 At scale: blocking keys plus an alias table with valid_from, valid_to and a
 provenance hash, auto-resolving only on an exact proven alias, everything else
 to a review queue with a decision code.
@@ -403,10 +403,10 @@ quota; a deduplicator that deletes the evidence of what it removed; or a global
 Sources and disclosure: the six own systems were read-only; PostgreSQL §5.13,
 §7.6, §11.3, §24.1, §71.1, SQL Server partitioning and columnstore guidance,
 Spark Parquet, Iceberg, S3, DynamoDB, RFC 9309 and RFC 6585 are the external
-anchors. AI-powered development tools (OpenAI Codex; Hermes Agent, DeepSeek)
-assisted with code implementation, documentation and this deck; the authors
-directed the research design, analysis and interpretation and validated every
-reported figure. A verification script re-read 58 headline numbers from the
+anchors. OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation,
+documentation and drafting this deck, and Anthropic Claude Code assisted with
+the final audit, editing and layout. I directed the research, analysis and
+interpretation, checked the work and take full responsibility. A verification script re-read 58 headline numbers from the
 named artifacts — 58 checks, all passing. Other figures were checked by reading
 their source file.
 
@@ -418,7 +418,7 @@ Thank you — happy to take questions.
 
 | Slide | Topic | Time | Cumulative |
 |---|---|---|---|
-| 1 | Title, assumptions, labels | 1:25 | 1:25 |
+| 1 | Title, short answers, assumptions | 1:25 | 1:25 |
 | 2 | Evidence base | 1:55 | 3:20 |
 | 3 | Q1 reference architecture | 1:45 | 5:05 |
 | 4 | Insert | 1:45 | 6:50 |
