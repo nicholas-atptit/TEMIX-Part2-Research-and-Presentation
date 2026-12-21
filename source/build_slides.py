@@ -67,9 +67,9 @@ SLIDES = [
     {"kind": "title"},
     {
         "section": "Tổng quan",
-        "title": "Những hệ thống em đã xây dựng và kiểm chứng",
+        "title": "Các hệ thống đã triển khai",
         "rows": [table(
-            ["Hệ thống", "Nội dung đã làm", "Kết quả thực thi"],
+            ["Hệ thống", "Công việc thực hiện", "Kết quả đã kiểm tra"],
             [
                 ["VSEF lakehouse (nghiên cứu)", "Pipeline OHLCV 5 thị trường trên Spark/Parquet",
                  "[RUN] 11.8M dòng, 253 mã; dựng lại 12.1M dòng trong 121 s"],
@@ -86,12 +86,12 @@ SLIDES = [
             ],
             [0.24, 0.37, 0.39], dense=True,
         )],
-        "takeaway": "Bảng lớn nhất 11.8M dòng, file lớn nhất 19.9M dòng; chưa chạy 1 tỷ dòng, chưa có SLA production.",
+        "takeaway": "Đã quản lý bảng 11.8 triệu dòng và đối chiếu file 19.9 triệu dòng. Chưa thử ở quy mô 1 tỷ.",
         "source": "Nguồn số liệu: `evidence/PART2_EVIDENCE_BASE_EN.md`.",
     },
     {
         "section": "Câu hỏi 1",
-        "title": "Thiết kế CSDL: khoá và ràng buộc nằm trong database",
+        "title": "MarketLab: thiết kế cơ sở dữ liệu",
         "rows": [
             table(
                 ["Bảng (MarketLab)", "Khoá và ràng buộc", "Quyết định kỹ thuật"],
@@ -111,24 +111,24 @@ SLIDES = [
                 "[TEST] 44 ca SQL và 16 truy vấn nghiệp vụ đạt; hash 13 bảng không đổi trước và sau.",
             ),
         ],
-        "takeaway": "Tính đúng đắn được ép ở tầng database, không phụ thuộc vào việc ứng dụng nhớ kiểm tra.",
+        "takeaway": "Database kiểm soát khoá, giá trị và quan hệ ngay khi ghi dữ liệu.",
         "source": "MarketLab `sql/01`, `02`, `06`; biên bản kiểm thử sản phẩm. Đồ án môn Hệ quản trị CSDL.",
     },
     {
         "section": "Câu hỏi 1",
-        "title": "Pipeline lakehouse: validate, dedupe, ghi phân vùng, đổi bảng",
+        "title": "VSEF: pipeline dữ liệu giá trên Spark",
         "rows": [
             ("flow", [
                 ("Nguồn", "File local, Yahoo, vnstock, PSE; 1,429 file được quét"),
                 ("Validate", "Spark: loại OHLCV sai; dedupe theo khoá logic"),
-                ("Ghi phân vùng", "Parquet theo market / timeframe / symbol"),
+                ("Lưu theo partition", "Parquet theo market / timeframe / symbol"),
                 ("Publish", "Đổi thư mục bảng; manifest cho từng file"),
             ], ("Lần chạy gần nhất",
                 "556 file thành công, 873 bỏ qua, 0 lỗi; đọc 18,122,374 dòng, chuẩn hoá 12,100,363 dòng trong 121 s.")),
             items(
                 "[RUN] Bảng hiện tại: 11,802,020 dòng, 403 file Parquet, 177 MiB, 253 mã, 5 thị trường.",
                 "[IMPL] Schema cố định, mỗi dòng giữ `source`, `ingestion_run_id`, `created_at`, `updated_at`.",
-                "[LIMIT] Publish bằng xoá rồi đổi tên thư mục: có khoảng hở nếu crash giữa chừng.",
+                "[LIMIT] Xoá rồi đổi tên thư mục: có thể gián đoạn khi tiến trình dừng giữa chừng.",
             ),
         ],
         "takeaway": "Lưu dạng cột còn khoảng 15.7 byte/dòng; partition path giúp chỉ đọc phần cần thiết.",
@@ -136,7 +136,7 @@ SLIDES = [
     },
     {
         "section": "Câu hỏi 1",
-        "title": "Insert: idempotent, chạy lại không tạo bản trùng",
+        "title": "Insert: chạy lại mà không tạo dữ liệu trùng",
         "rows": [cols(
             (0.52, [head("Đã làm"), items(
                 "[RUN] Backfill vào SQL Server: chèn 27,317, giữ nguyên 780, 0 xung đột (956 phiên × 30 mã).",
@@ -144,19 +144,18 @@ SLIDES = [
                 "[IMPL] S3: tên batch từ content hash, ghi với `IfNoneMatch=\"*\"`, kiểm tra SHA-256.",
                 "[TEST] Upsert theo composite key, lô 65,536 dòng, đối chiếu 19.9M dòng.",
             )]),
-            (0.45, [head("Cải tiến cho 1 tỷ dòng"), items(
-                "[NEXT] Bulk load từng partition, sắp theo khoá trước khi nạp.",
-                "[NEXT] Tạo secondary index sau khi nạp.",
-                "[NEXT] Bỏ cursor theo từng mã trong procedure áp phiên.",
-                "[NEXT] Đo tốc độ nạp: 121 s và 208 s không phải benchmark 1B.",
+            (0.45, [head("Khi mở rộng (chưa kiểm thử)"), items(
+                "[NEXT] Xem xét bulk insert theo từng partition.",
+                "[NEXT] Đo chi phí duy trì index khi nạp dữ liệu.",
+                "[LIMIT] 121 s và 208 s là kết quả ở quy mô đã chạy.",
             )]),
         )],
-        "takeaway": "Quyết định chính: retry phải an toàn trước, tốc độ nạp tối ưu sau.",
+        "takeaway": "Đã kiểm tra việc nạp lại và xử lý dữ liệu trùng.",
         "source": "MarketLab `sql/06`, báo cáo backfill; VNFinLake `live/archive.py`; báo cáo kiểm tra ledger.",
     },
     {
         "section": "Câu hỏi 1",
-        "title": "Update và delete: append bản sửa, publish bằng pointer",
+        "title": "Update: lưu phiên bản và kiểm soát lần ghi",
         "rows": [cols(
             (0.52, [head("Đã làm"), items(
                 "[IMPL] Membership SCD-2: 2,096 sự kiện; bảng khoảng hiệu lực từ 2,010 (v5) lên 2,670 dòng (v7).",
@@ -164,22 +163,22 @@ SLIDES = [
                 "[TEST] 10 vòng × 12 tiến trình: mỗi vòng 1 tiến trình giành lease; 0 lần ghi của chủ cũ được nhận.",
                 "Phạm vi: bảng tạm cô lập, không gọi Lambda đã triển khai.",
             )]),
-            (0.45, [head("Delete: chưa triển khai"), table(
+            (0.45, [head("Delete ở quy mô lớn (chưa triển khai)"), table(
                 ["Phương án cho 1B", "Đánh đổi"],
                 [
-                    ["[NEXT] DROP partition", "Rẻ; sai biên là mất dữ liệu"],
-                    ["[NEXT] Bulk DELETE", "WAL, dead tuple, vacuum"],
-                    ["[NEXT] Soft delete + purge", "Mọi truy vấn phải lọc"],
+                    ["DROP partition (theo thời gian)", "Cần kiểm tra đúng phạm vi xoá"],
+                    ["Bulk DELETE", "WAL, dead tuple, vacuum"],
+                    ["Soft delete và dọn dữ liệu", "Mọi truy vấn phải lọc"],
                 ],
                 [0.52, 0.48],
-            ), items("[NEXT] Xoá theo entity cần entity index trên raw, curated và backup.")]),
+            ), items("[LIMIT] Chưa đo chi phí xoá trên dữ liệu lớn.")]),
         )],
-        "takeaway": "Sửa hiếm và cần audit thì giữ lịch sử; row store phù hợp khi sửa từng dòng thường xuyên.",
+        "takeaway": "Trong dữ liệu nghiên cứu, em giữ lịch sử thay đổi để kiểm tra lại kết quả.",
         "source": "VNFinLake `pipeline/state.py`, biên bản V5; bảng point-in-time; PostgreSQL §5.13, §24.1.",
     },
     {
         "section": "Câu hỏi 1",
-        "title": "Query: chọn khoá, index và partition theo cách đọc",
+        "title": "Query: index, partition và lỗi định danh",
         "rows": [
             cols(
                 (0.49, [head("Đã làm"), items(
@@ -187,25 +186,25 @@ SLIDES = [
                     "[IMPL] Partition path market / timeframe / symbol để prune.",
                     "[TEST] 0 nhóm trùng theo (symbol, timeframe, datetime, source) trên 11.8M dòng.",
                 )]),
-                (0.49, [head("Vấn đề em phát hiện khi rà soát"), items(
+                (0.49, [head("Vấn đề phát hiện trong dữ liệu"), items(
                     "`SCC` là Semirara (PSE) và Siam Cement (SET).",
                     "[LIMIT] Khoá dedupe của lakehouse chưa có market; hiện hai mã này khác source nên còn đủ.",
                     "[NEXT] Thêm market vào khoá logic và viết test va chạm ticker.",
                 )]),
             ),
             items(
-                "[NEXT] Ở 1B: keyset pagination thay `OFFSET` lớn; BRIN theo thời gian; read copy dạng cột cho scan.",
+                "[LIMIT] Chưa đo hiệu năng truy vấn ở quy mô 1 tỷ dòng.",
             ),
         ],
-        "takeaway": "Trên lát 5 thị trường, bỏ sàn khỏi khoá sẽ làm 1,023 cặp mã-ngày va chạm.",
+        "takeaway": "Trong mẫu 5 thị trường, 1,023 cặp mã-ngày bị trùng nếu bỏ thông tin sàn.",
         "source": "`spark_schema.py`; MarketLab `sql/02`; PostgreSQL §11.9, §7.6, §65.5.",
     },
     {
         "section": "Câu hỏi 1",
-        "title": "Bottleneck ở 1 tỷ dòng và kế hoạch đo",
+        "title": "Quy mô 1 tỷ: những vấn đề cần kiểm tra",
         "rows": [
             table(
-                ["Thao tác", "Điểm nghẽn dự kiến", "Đã có", "[NEXT] Cần đo"],
+                ["Thao tác", "Điểm nghẽn dự kiến", "Đã có", "Chưa đo ở 1 tỷ"],
                 [
                     ["Bulk insert", "Index write, WAL", "121 s cho 12.1M dòng (một máy)", "Rows/s mỗi partition"],
                     ["Point read", "Hot partition, random I/O", "Covering index", "Latency P95"],
@@ -216,14 +215,14 @@ SLIDES = [
                 [0.17, 0.26, 0.31, 0.26],
             ),
             para("**Giả định tải:** bảng fact 10⁹ dòng, 100–300 B/dòng, chủ yếu append, đọc theo entity và thời gian. "
-                 "Thứ tự mở rộng: partition, read copy dạng cột, rồi mới sharding."),
+                 "Chưa thực nghiệm ở quy mô này."),
         ],
-        "takeaway": "Em sẽ đo năm con số này trước khi chọn engine hay đầu tư cluster.",
+        "takeaway": "Kết quả hiện có chỉ là cơ sở để thiết kế và kiểm thử quy mô lớn hơn.",
         "source": "Kết quả đo: lakehouse và MarketLab; phần 1 tỷ dòng là phân tích thiết kế.",
     },
     {
         "section": "Câu hỏi 2",
-        "title": "Crawl thực tế: mỗi loại lỗi cần cách xử lý riêng",
+        "title": "Crawling: các lỗi đã gặp và xử lý",
         "rows": [
             table(
                 ["Lần chạy", "Kết quả thực tế"],
@@ -238,15 +237,15 @@ SLIDES = [
             items(
                 "[IMPL] Chín mã trạng thái: rỗng, rate-limited, bị chặn, không map được, không sẵn sàng là khác nhau.",
                 "[IMPL] Network smoke test trước khi quy lỗi cho provider.",
-                "[NEXT] Circuit breaker và hàng đợi theo host khi tăng số nguồn.",
+                "[LIMIT] Chưa thử với số lượng nguồn lớn hơn.",
             ),
         ],
-        "takeaway": "Một crawl rỗng không được báo là thành công: hệ thống phải nói rõ thiếu gì và vì sao.",
+        "takeaway": "Kết quả thu thập rỗng được phân loại và ghi rõ nguyên nhân.",
         "source": "Báo cáo crawl EOD; báo cáo provider news v1.1, manifest và capability matrix.",
     },
     {
         "section": "Câu hỏi 2",
-        "title": "VNFinLake: thu thập trực tiếp đã vận hành trên AWS",
+        "title": "VNFinLake: thu thập dữ liệu trực tiếp trên AWS",
         "rows": [
             ("flow", [
                 ("Nhà cung cấp", "DNSE: websocket và REST, 30 mã VN30"),
@@ -261,12 +260,12 @@ SLIDES = [
                 "[LIMIT] Ít lần quan sát, chưa nói được độ tin cậy dài hạn; không có SLA.",
             ),
         ],
-        "takeaway": "Em đã triển khai, đo và gỡ hệ thống; đây không phải dịch vụ production đang chạy.",
+        "takeaway": "Đã triển khai và đo trên AWS trong phạm vi đồ án.",
         "source": "VNFinLake: báo cáo độ trễ V4, nghiệm thu V5, shutdown manifest.",
     },
     {
         "section": "Câu hỏi 2",
-        "title": "Rate limit và phục hồi: điều phối tập trung, nói rõ phần mất",
+        "title": "Rate limit và kiểm thử phục hồi",
         "rows": [cols(
             (0.52, [head("Đã làm và kiểm thử"), items(
                 "[IMPL] Giãn request có jitter; exponential backoff.",
@@ -274,12 +273,11 @@ SLIDES = [
                 "[TEST] Ngắt kết nối giả lập: phục hồi 111 s, 0 bản trùng.",
                 "[TEST] Restore 2,563 object (214 MB) trong không gian cô lập, tổng 78 s.",
             )]),
-            (0.45, [head("Giới hạn và bước tiếp"), items(
+            (0.45, [head("Những phần chưa kiểm chứng"), items(
                 "[LIMIT] Chưa đo số sự kiện bị mất khi ngắt.",
                 "[LIMIT] Journal trên bộ nhớ tạm của container.",
                 "[LIMIT] 18 alarm, 0 subscriber xác nhận.",
                 "[LIMIT] Restore cùng region, không phải DR.",
-                "[NEXT] Durable journal, xác nhận cảnh báo, drill khác region.",
             )]),
         )],
         "takeaway": "Không né quota bằng cách xoay danh tính, key hay IP; chạy chậm lại.",
@@ -287,7 +285,7 @@ SLIDES = [
     },
     {
         "section": "Câu hỏi 2",
-        "title": "Data governance: schema, trùng lặp, định danh, quyền truy cập",
+        "title": "Quản lý chất lượng và nguồn dữ liệu",
         "rows": [cols(
             (0.49, [head("Chất lượng dữ liệu"), items(
                 "[IMPL] Capability matrix theo provider; ngày không có giờ thì không bịa giờ.",
@@ -301,15 +299,14 @@ SLIDES = [
                 "[IMPL] Pipeline tin chỉ giữ metadata và hash.",
                 "[IMPL] Ghi tình trạng giấy phép theo nguồn; còn nguồn chưa xác minh.",
                 "[LIMIT] `robots.txt` kiểm tra thủ công; RFC 9309: không phải sự cho phép.",
-                "[NEXT] Contract test cho adapter; schema registry.",
             )]),
         )],
-        "takeaway": "Không chứng minh được định danh, độc lập hay quyền dùng thì không gộp, không đếm, không lấy.",
+        "takeaway": "Giữ dữ liệu chưa xác minh ở trạng thái riêng, không tự suy diễn.",
         "source": "`final_data_verification.json`; audit news v1.1–v1.6; `provider_authorization.py`.",
     },
     {
         "section": "Đóng góp và kết luận",
-        "title": "Đóng góp nghiên cứu: dữ liệu đúng thời điểm và tái lập được",
+        "title": "Kiểm soát dữ liệu và kết quả nghiên cứu",
         "rows": [table(
             ["Bài toán", "Cách giải quyết", "Kết quả kiểm chứng"],
             [
@@ -326,7 +323,7 @@ SLIDES = [
             ],
             [0.25, 0.40, 0.35], dense=True,
         ), items("[LIMIT] ICUE kiểm tra lại byte và số từ dự báo đã giao; chưa chạy lại toàn bộ huấn luyện.")],
-        "takeaway": "Kỷ luật chung: hash đầu vào, manifest mỗi lần chạy, giữ cả lần chạy thất bại.",
+        "takeaway": "Có hash và manifest để truy lại nguồn và từng lần chạy.",
         "source": "H5 `execution_summary.json`; báo cáo xác minh ICUE; báo cáo kiểm tra ledger.",
     },
     {
@@ -334,41 +331,41 @@ SLIDES = [
         "title": "Kết luận và khai báo sử dụng AI",
         "rows": [
             cols(
-                (0.49, [head("Em mang được gì"), items(
+                (0.49, [head("Kinh nghiệm đã tích luỹ"), items(
                     "Thiết kế schema, khoá và ràng buộc.",
                     "Pipeline idempotent, có manifest và replay.",
                     "Lease, fencing, pointer cho publish an toàn.",
                     "Phân loại lỗi và nói rõ giới hạn.",
                 )]),
-                (0.49, [head("Việc sẽ làm tiếp"), items(
-                    "[NEXT] Benchmark năm con số ở slide 8.",
-                    "[NEXT] Thêm market vào khoá dedupe.",
-                    "[NEXT] Publish nguyên tử cho lakehouse.",
-                    "[NEXT] Durable journal và cảnh báo tới người trực.",
+                (0.49, [head("Phạm vi chưa kiểm chứng"), items(
+                    "Chưa benchmark 1 tỷ dòng.",
+                    "Chưa bổ sung market vào khoá dedupe.",
+                    "Chưa kiểm thử publish nguyên tử cho lakehouse.",
+                    "Chưa kiểm thử khôi phục khác region.",
                 )]),
             ),
             para("**Sử dụng AI.** OpenAI Codex và Hermes Agent (DeepSeek) hỗ trợ viết code, tài liệu và soạn slide. "
                  "Anthropic Claude Code hỗ trợ rà soát, đối chiếu số liệu với nguồn, viết lại, soạn lời thuyết trình, "
-                 "dịch sang tiếng Việt và dàn trang. Em định hướng, kiểm tra kết quả và chịu hoàn toàn trách nhiệm."),
+                 "dịch sang tiếng Việt và dàn trang. ChatGPT hỗ trợ chỉnh ngôn ngữ. Em kiểm tra và chịu trách nhiệm về kết quả."),
         ],
-        "takeaway": "Đã làm và kiểm chứng ở mức hàng chục triệu dòng; mức 1 tỷ dòng là kế hoạch có phép đo rõ ràng.",
+        "takeaway": "Đã triển khai và kiểm chứng nhiều hệ thống trên dữ liệu nghiên cứu thực tế.",
         "source": "Tài liệu PostgreSQL, Spark, AWS S3, DynamoDB; RFC 9309, RFC 6585. `references/REFERENCES.md`.",
     },
 ]
 
 TITLE = {
     "title": "Bảng một tỷ dòng và thu thập dữ liệu web",
-    "subtitle": "Kinh nghiệm Data Engineering: hệ thống em đã xây dựng, kiểm thử và vận hành",
+    "subtitle": "Kinh nghiệm xây dựng pipeline và quản lý dữ liệu",
     "author": f"{AUTHOR} · 21/12/2026",
     "q": [
         ("**Câu hỏi 1.** Một bảng có 1 tỷ bản ghi. Insert, update, delete và query thế nào, và điều gì sẽ nghẽn?",
-         "Partition theo thời gian, nạp idempotent, append bản sửa, drop partition, và đo trước khi chọn engine."),
+         "Kinh nghiệm quản lý dữ liệu lớn, các giới hạn và hướng xử lý cần kiểm chứng."),
         ("**Câu hỏi 2.** Crawl và scrape dữ liệu khó ở đâu, và giải quyết thế nào?",
-         "Phân loại mọi lỗi, điều phối rate limit tập trung, giữ raw data, và dừng khi bị từ chối truy cập."),
+         "Các lỗi thực tế, rate limit, lưu dữ liệu gốc và khôi phục pipeline."),
     ],
     "assume": ("Phạm vi bằng chứng.",
-               "Em đã làm việc ở mức hàng chục triệu dòng trên một máy và một đồ án AWS. Phần 1 tỷ dòng là thiết kế "
-               "dựa trên kinh nghiệm đó: bảng fact chủ yếu append, 100–300 B mỗi dòng, đọc theo entity và thời gian."),
+               "Em đã xử lý dữ liệu ở mức hàng chục triệu dòng và triển khai một đồ án AWS. Phần 1 tỷ dòng là phân tích "
+               "với giả định bảng fact chủ yếu thêm mới, 100–300 B mỗi dòng, đọc theo entity và thời gian."),
     "legend": "Nhãn: [IMPL] đã có code   [TEST] đã kiểm thử   [RUN] đã chạy trên dữ liệu hoặc hạ tầng thật   "
               "[LIMIT] giới hạn   [NEXT] chưa làm",
 }
