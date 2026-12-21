@@ -1,0 +1,25 @@
+name: Build revised presentation
+on:
+  push:
+    branches: [revision/presentation-language]
+    paths: ['.github/workflows/build-presentation.yml']
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: sudo apt-get update && sudo apt-get install -y texlive-xetex texlive-latex-extra texlive-pictures texlive-fonts-recommended lmodern
+      - run: python -m pip install python-pptx pypdf
+      - run: python source/build_slides.py
+      - run: |
+          python -c "from pypdf import PdfReader; from pptx import Presentation; p=Presentation('presentation/TEMIX_Part2_Slides.pptx'); assert len(p.slides)==14; assert len(PdfReader('presentation/TEMIX_Part2_Slides.pdf').pages)==14; assert all(s.notes_slide.notes_text_frame.text.strip() for s in p.slides)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source/TEMIX_Part2_Slides.tex presentation/TEMIX_Part2_Slides.pdf presentation/TEMIX_Part2_Slides.pptx
+          git diff --cached --quiet || git commit -m "Rebuild Vietnamese presentation artifacts"
+          git push origin HEAD:revision/presentation-language
