@@ -1,0 +1,22 @@
+# LaTeX build intermediates
+source/*.aux
+source/*.log
+source/*.nav
+source/*.out
+source/*.snm
+source/*.toc
+source/*.vrb
+source/*.fls
+source/*.fdb_latexmk
+source/*.synctex.gz
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~

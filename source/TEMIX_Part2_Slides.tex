@@ -1,0 +1,653 @@
+% TEMIX Part 2 presentation.
+% Single source for TEMIX_Part2_Slides.pdf (pdflatex, 14 frames, 16:9).
+% Visual system copied from TEMIX_Part1_Slides.tex (same palette, header,
+% notebox, footer, typography) without touching Part 1 sources.
+% Every number is registered to a source artifact named in
+% evidence/PART2_EVIDENCE_BASE_EN.md.
+\documentclass[aspectratio=169,10pt,table]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{newunicodechar}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{·}{\textperiodcentered}
+\newunicodechar{…}{\ldots}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{¹}{\textsuperscript{1}}
+\newunicodechar{²}{\textsuperscript{2}}
+\newunicodechar{‰}{\ensuremath{\permil}}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{graphicx}
+\usepackage{csquotes}
+
+\definecolor{navy}{HTML}{16324A}
+\definecolor{teal}{HTML}{16736B}
+\definecolor{muted}{HTML}{526575}
+\definecolor{ink}{HTML}{1C2B38}
+\definecolor{rule}{HTML}{C3D0DA}
+\definecolor{pale}{HTML}{EEF4F8}
+\definecolor{rowalt}{HTML}{F6F9FB}
+\definecolor{passbg}{HTML}{D8EFDD}
+\definecolor{passfg}{HTML}{146B2E}
+\definecolor{amberbg}{HTML}{F7ECD2}
+\definecolor{amberfg}{HTML}{7D5A0A}
+\definecolor{failbg}{HTML}{F3DEDE}
+\definecolor{failfg}{HTML}{9D2B24}
+
+\useoutertheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamersize{text margin left=5mm,text margin right=5mm}
+
+\setbeamertemplate{frametitle}{%
+  \vspace{1.4mm}%
+  {\scriptsize\bfseries\color{teal}\insertframesubtitle}\par\vspace{0.4mm}%
+  {\normalsize\bfseries\color{navy}\insertframetitle}\par
+}
+
+\setbeamertemplate{footline}{%
+  \hbox{%
+    \begin{beamercolorbox}[wd=\paperwidth,ht=2.6mm,dp=1.6mm]{footlinebox}%
+      \hspace{5mm}{\tiny\color{muted}TEMIX · Part 2 · 1-billion-record tables and data acquisition}%
+      \hfill{\tiny\color{muted}\insertframenumber{} / \inserttotalframenumber}\hspace{5mm}%
+    \end{beamercolorbox}}%
+}
+\setbeamercolor{footlinebox}{bg=white}
+
+\setbeamertemplate{itemize item}{\color{teal}\raisebox{0.15ex}{\tiny$\blacksquare$}}
+\setbeamertemplate{itemize subitem}{\color{teal}\tiny$\bullet$}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.02}
+
+\newenvironment{tight}{%
+  \begin{itemize}\setlength{\itemsep}{1.2pt}\setlength{\parskip}{0pt}\setlength{\topsep}{1pt}%
+  \setlength{\leftmargini}{3.4mm}}{\end{itemize}}
+
+\newcommand{\kicker}[1]{{\scriptsize\bfseries\color{teal}#1}}
+\newcommand{\sechead}[1]{{\scriptsize\bfseries\color{teal}#1}}
+\newcommand{\smallnote}[1]{{\tiny\color{muted}\raggedright #1\par}}
+\newcommand{\code}[1]{{\ttfamily\detokenize{#1}}}
+
+% Claim classes used on every evidence slide.
+\newcommand{\cI}{{\tiny\bfseries\color{passfg}IMPL}}
+\newcommand{\cD}{{\tiny\bfseries\color{navy}DEMO}}
+\newcommand{\cL}{{\tiny\bfseries\color{failfg}LIMIT}}
+\newcommand{\cS}{{\tiny\bfseries\color{teal}SCALE}}
+\newcommand{\cA}{{\tiny\bfseries\color{amberfg}ASSUME}}
+
+\newtcolorbox{notebox}[1][]{colback=pale,colframe=navy,boxrule=0pt,arc=0pt,
+  left=3pt,right=3pt,top=2.2pt,bottom=2.2pt,boxsep=0.5pt,
+  leftrule=1.6pt,toprule=0pt,bottomrule=0pt,rightrule=0pt,#1}
+
+\begin{document}
+
+% =================================================================== 1 title
+\begin{frame}[t]
+\vspace{-4mm}
+\kicker{TEMIX · PART 2 · RESEARCH AND PRESENT}\par\vspace{0.6mm}
+{\fontsize{25}{28}\selectfont\bfseries\color{navy}A billion rows, and a web that does not cooperate}\par\vspace{0.4mm}
+{\footnotesize\color{muted}Two engineering questions answered with systems I built, the numbers I measured, and the gaps I will name}\par
+\vspace{0.6mm}
+{\color{rule}\rule{\linewidth}{0.4pt}}
+\vspace{1mm}
+
+\begin{columns}[T]
+\begin{column}{0.47\linewidth}
+\sechead{THE TWO QUESTIONS}\par\vspace{1pt}
+\begin{tight}
+\scriptsize
+\item \textbf{Q1 —} A table holds 1 billion records. How would you insert, update, delete and query it efficiently, and what breaks?
+\item \textbf{Q2 —} What are the challenges of data crawling / scraping, and how would you resolve them?
+\item \textbf{Format —} 25 min talk, 20 min Q\&A, 14 slides. Assumptions stated, sources cited.
+\end{tight}
+\end{column}
+\begin{column}{0.47\linewidth}
+\sechead{HOW THE CLAIMS ARE LABELLED}\par\vspace{1pt}
+\begin{tight}
+\scriptsize
+\item \cI{} code exists and was read \quad \cD{} a run log, hash or test proves it ran
+\item \cL{} code path that breaks at scale \quad \cS{} proposed change at 1B rows \quad \cA{} untested assumption
+\item \textbf{One promise:} no number on a slide is an estimate. Every figure comes from a stored artifact named in the evidence base.
+\end{tight}
+\end{column}
+\end{columns}
+
+\vspace{1.6mm}
+\begin{notebox}
+{\scriptsize\bfseries\color{navy}Workload assumptions for Q1 (held for the whole talk)\quad}
+{\scriptsize Append-mostly fact table, 1B rows at 100--300 B/row = 100--300 GB before compression; natural key (tenant/market, entity, event\_time, source); point and short-range reads by entity and time; daily batch inserts; rare bulk corrections; occasional per-entity erasure; one primary store plus a columnar read copy; exact-once ingestion. A pure-OLTP or pure-scan workload would change the answer.}
+\end{notebox}
+\vspace{0.5mm}
+\smallnote{Systems cited: VSEF lakehouse + PIT + H5, VSEF model-decay ledger, VNFinLake, MarketLab VN30, VSEF news ingestion v1--v1.6, ICUE. Nothing in those repositories was modified.}
+\end{frame}
+
+% ================================================================== 2 evidence
+\begin{frame}[t]
+\frametitle{Six systems, one pattern: immutable evidence plus a small control plane}
+\framesubtitle{EVIDENCE BASE · WHAT EXISTS AND WHAT WAS MEASURED}
+
+{\tiny
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}p{2.25cm}p{5.0cm}p{7.25cm}@{}}
+\toprule
+\rowcolor{navy}\color{white}\textbf{System} & \color{white}\textbf{What was built (code read)} & \color{white}\textbf{What was measured (artifact re-read)} \\
+\midrule
+\textbf{\color{navy}VSEF lakehouse} & Spark/Parquet OHLCV lake; point-in-time membership intervals; EOD crawler; static hashed dataset lock & \textbf{11,802,020 rows · 403 partitions · 403 files · 5 markets · 253 symbols} · 177 MB. Last rebuild: 18,122,374 rows read, \textbf{12,100,363} normalised, 0 failed files, \textbf{121 s}; 5-market slice \textbf{202,174 rows} \\
+\rowcolor{white}
+\textbf{\color{navy}VSEF decay ledger} & SQLite exact-key ledger: composite-key UPSERT, \code{WITHOUT ROWID}, 65,536-row batches, spill to disk & \textbf{19,913,544} seed rows and \textbf{6,637,848} collapsed rows cross-walked; validation report \textbf{91/91 PASS} (8,036 row groups) \\
+\textbf{\color{navy}VNFinLake} & S3 bronze/silver lake; DynamoDB leases, pointers, rate reservations; Step Functions; live collector with conditional writes & Provider$\to$S3 \textbf{P95 5.75 s} (36,586 events) · \textbf{48,620} daily observations · \textbf{703,868} intraday candles · lock test 10 rounds $\times$ 12 processes $\to$ 1 winner · 1,792 forecast records \\
+\rowcolor{white}
+\textbf{\color{navy}MarketLab VN30} & SQL Server 2025: 13 tables, 10 guard triggers, 4 secondary indexes, 4 procs, 16 queries & Backfill \textbf{27,317 inserted / 780 unchanged / 0 conflicts in 208 s} (28,097 rows) · 44 SQL cases + 16 queries pass · 13 table hashes unchanged · 140 tests pass \\
+\textbf{\color{navy}News v1.1--v1.6} & 8 provider adapters, capability matrix, canonical schema, alias registry, independence test, replay & \textbf{2,825 raw $\to$ 2,810 canonical} · 3 providers usable, 2 returned HTTP 403 · replay from frozen snapshot: 0 network calls, same core SHA-256 · 1,019 duplicate-headline flags audited \\
+\rowcolor{white}
+\textbf{\color{navy}Repro gates} & H5 locked runner; ICUE R1/R2 package with temporal guards & H5: \textbf{33 tests, both gates PASS}, 1,135,876 prediction rows audited, 0 failures · ICUE: \textbf{1,850 files 0 mismatches}, \textbf{21,106,094 rows} scanned, 0 guard violations, 2,160 values recomputed (max diff 1.11e-16) \\
+\bottomrule
+\end{tabular}}
+
+\vspace{1.4mm}
+\begin{notebox}
+{\scriptsize\bfseries\color{navy}The boundary, stated up front:\quad}
+{\scriptsize \textbf{No system here has processed a billion rows.} Largest stored table: 11.8M rows (lakehouse). Largest single file handled: 19,913,544 rows / 166 MB, validated through a SQLite ledger, not a 1B-row database. Forecast counts (1,792 records) are model outputs, not storage counts. No engine-vs-engine benchmark exists; every timing is single-machine wall-clock.}
+\end{notebox}
+\vspace{0.6mm}
+\smallnote{Sources: VSEF \code{data/lakehouse}, \code{data/quality/final_data_verification.json}, \code{data/manifests/asean_eod_crawl_manifest.json}, \code{research_data/model_decay/qa/}; VNFinLake \code{docs/V4_LATENCY_REPORT.md}, \code{docs/V5_ACCEPTANCE_REPORT.md}; MarketLab \code{docs/BACKFILL_COVERAGE_REPORT.md}.}
+\end{frame}
+
+% ==================================================================== 3 Q1 arch
+\begin{frame}[t]
+\frametitle{Q1 · A billion rows: one store, one control plane, one read model}
+\framesubtitle{Q1 · REFERENCE ARCHITECTURE FOR THE SCENARIO}
+
+\begin{tikzpicture}[font=\tiny,>=Stealth,node distance=2mm]
+  \node[draw=rule,fill=white,rounded corners=1pt,text width=2.35cm,align=left,minimum height=1.28cm]
+    (src) at (0,0) {\textbf{\color{navy}Producers}\\[1pt]exchanges, disclosures,\\archive pages, files\\[1.5pt]{\color{muted}own: 8 news adapters\\EOD crawler}};
+  \node[draw=rule,fill=white,rounded corners=1pt,text width=2.55cm,align=left,minimum height=1.28cm,right=2.6mm of src]
+    (stage) {\textbf{\color{navy}Staged batch}\\[1pt]Parquet, sorted by key,\\content hash = batch id\\[1.5pt]{\color{muted}own: VNFinLake\\micro-batch + journal}};
+  \node[draw=navy,fill=pale,rounded corners=1pt,text width=2.9cm,align=left,minimum height=1.28cm,right=2.6mm of stage]
+    (tbl) {\textbf{\color{navy}Immutable partitions}\\[1pt]time $\times$ tenant; columnar;\\one file per partition;\\append, never edit\\[1.5pt]{\color{muted}own: VSEF 403 files\\by market/timeframe/symbol}};
+  \node[draw=rule,fill=white,rounded corners=1pt,text width=2.75cm,align=left,minimum height=1.28cm,right=2.6mm of tbl]
+    (read) {\textbf{\color{navy}Read model}\\[1pt]columnar copy, pruned;\\covering index where\\point ops are needed\\[1.5pt]{\color{muted}own: MarketLab 4\\INCLUDE indexes}};
+  \draw[->,color=teal] (src) -- (stage);
+  \draw[->,color=teal] (stage) -- (tbl);
+  \draw[->,color=teal] (tbl) -- (read);
+
+  \node[draw=teal,fill=white,rounded corners=1pt,text width=7.55cm,align=left,minimum height=1.15cm,below=2.4mm of stage]
+    (ctrl) {\textbf{\color{teal}Transactional control plane (the only mutable part)}\\[1pt]
+      lease + monotonic fence $\cdot$ pointer + expected generation $\cdot$ idempotency key $\cdot$ rate reservation\\[1.5pt]
+      {\color{muted}own: VNFinLake DynamoDB state --- \code{transact_write_items} checks lease, fence, expiry and pointer generation together}};
+  \draw[<->,color=teal,dashed] (ctrl.north) -- ++(0,0.28);
+  \draw[->,color=teal,dashed] (ctrl.east) -| (read.south);
+
+  \node[draw=rule,fill=white,rounded corners=1pt,text width=5.4cm,align=left,minimum height=1.0cm,below=2.0mm of read]
+    (man) {\textbf{\color{navy}Manifests \& replay}\\[1pt]counts, hashes, pipeline version;\\rebuild from fixed input = same hash\\[1.5pt]{\color{muted}own: H5 gates, ICUE R1/R2, dataset lock}};
+  \draw[->,color=teal] (man.west) -- ++(-0.6,0) |- (ctrl.east);
+\end{tikzpicture}
+
+\vspace{1.2mm}
+\begin{columns}[T]
+\begin{column}{0.49\linewidth}
+\sechead{WHY THIS SHAPE (NOT "JUST A DATABASE")}\par\vspace{0.4mm}
+\begin{tight}
+\scriptsize
+\item Three operations decide the design: \textbf{mutation} (expensive at 1B), \textbf{partitioned plans} (metadata grows), \textbf{the entity key} (one wrong column collides rows).
+\item Each one is already visible in code I wrote: a full-table upsert (\cL), 403 single-file partitions, and a ticker collision across two exchanges.
+\end{tight}
+\end{column}
+\begin{column}{0.49\linewidth}
+\sechead{WHAT IS IMPLEMENTED vs PROPOSED}\par\vspace{0.4mm}
+\begin{tight}
+\scriptsize
+\item \cI/\cD{} staged micro-batches, conditional object writes, readback hash check, fenced lease + pointer transaction, partitioned Parquet, covering indexes, guard triggers.
+\item \cS{} time-first partitioning at 1B, columnar read copy, partition-drop retention, keyset pagination, shared delta log.
+\item \cA{} all 1B-scale behaviour: index cost, plan time, compaction cadence, cost per million rows.
+\end{tight}
+\end{column}
+\end{columns}
+\vspace{0.4mm}
+\smallnote{External anchors: Spark SQL Parquet partition discovery; Apache Iceberg scan planning and MERGE file rewrites; PostgreSQL \S5.13 partitioning; SQL Server aligned partition switch; DynamoDB \code{TransactWriteItems} (100 actions / 4 MB).}
+\end{frame}
+
+% ====================================================================== 4 insert
+\begin{frame}[t]
+\frametitle{Insert: stage, sort, write once --- and make retries harmless}
+\framesubtitle{Q1 · INSERT}
+
+{\tiny
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}p{1.15cm}p{13.4cm}@{}}
+\toprule
+\rowcolor{navy}\color{white}\textbf{Class} & \color{white}\textbf{What was done, what it cost, what changes at 1B} \\
+\midrule
+\cI{} & Spool source files into Parquet batches before touching the table; normalise and reject bad rows first; then one write pass. \code{spark_ingest.py} flushes staged batches at 250,000 rows and publishes with a single table write. \\
+\rowcolor{white}
+\cD{} & VSEF lakehouse rebuild: 1,429 files scanned, 556 usable, 873 skipped, \textbf{0 failed}; 18,122,374 rows read $\to$ \textbf{12,100,363} normalised in \textbf{121 s}, single machine, Spark local mode. 5-market slice: 202,174 rows with a SHA-locked dataset record. \\
+\cI/\cD{} & Idempotency by content, not by hope: VNFinLake derives batch id from \code{sha256(body)}$\cdot$\code{layer}, uploads with \code{If-None-Match="*"}, re-reads the object and compares stored SHA-256; a retried batch returns \code{already_present}. MarketLab does the same in SQL: 27,317 inserted, 780 unchanged, \textbf{0 conflicts} in 208 s under \code{UPDLOCK,HOLDLOCK}, conflicting value = error 51012/51015. \\
+\rowcolor{white}
+\cL{} & Unfiltered \code{upsert} on VSEF falls back to a full \code{replace} (\code{spark_ingest.py:369--371}) --- O(table) per batch. Staging holds a Python frame up to 250k rows. Index maintenance cost was never measured. \\
+\cS{} & At 1B: sort by (tenant, time, entity) before write; load one partition at a time; defer or drop secondary indexes during load; use COPY/bulk, not row inserts. Bottleneck: index write amplification, WAL/checkpoint and statistics maintenance, per-row partition routing. \\
+\cA{} & Estimated load rate at 1B is unknown; 12.1M rows in 121 s is a local rebuild, not a bulk-load benchmark. \cA{} \\
+\bottomrule
+\end{tabular}}
+
+\vspace{1.2mm}
+\begin{columns}[T]
+\begin{column}{0.49\linewidth}
+\begin{notebox}
+{\scriptsize\bfseries\color{navy}Trade-off to name\quad}{\scriptsize index now (fast reads, every insert pays) vs index later (fast load, reads blocked).}
+\end{notebox}
+\end{column}
+\begin{column}{0.49\linewidth}
+\begin{notebox}
+{\scriptsize\bfseries\color{navy}Documentation\quad}{\scriptsize PostgreSQL \code{COPY} bulk path; SQL Server bulk insert; Iceberg/Spark append commits; S3 conditional write checks the current version only.}
+\end{notebox}
+\end{column}
+\end{columns}
+\vspace{0.3mm}
+\smallnote{Evidence: \code{data/lakehouse/ingestion_runs_current}; \code{src/market_data/spark_ingest.py}; VNFinLake \code{backend/app/live/archive.py}; MarketLab \code{docs/BACKFILL_COVERAGE_REPORT.md}, \code{sql/06_stored_procedures.sql}.}
+\end{frame}
+
+% ====================================================================== 5 update
+\begin{frame}[t]
+\frametitle{Update: append the correction, release it with a pointer}
+\framesubtitle{Q1 · UPDATE}
+
+\begin{columns}[T]
+\begin{column}{0.52\linewidth}
+{\scriptsize
+\begin{tight}
+\item \cI{} \textbf{Version rows instead of editing them.} PIT membership is SCD-2: \code{effective_from} inclusive, \code{effective_to} exclusive; a correction is a new interval. Progression: 2,010 membership rows (v5) rebuilt as 2,670 intervals (v7); 2,096 extracted events.
+\item \cI/\cD{} \textbf{Atomic activation.} VNFinLake swaps a pointer whose \code{generation} is checked in the \emph{same} DynamoDB transaction as lease owner, fence and expiry; a stale writer is refused, a repeat is a no-op. Test: 10 rounds $\times$ 12 processes $\to$ 1 winner each, 110 rejections, old owners accepted 0 times.
+\item \cI{} \textbf{Idempotent mutation.} \code{record_once} keys are created once and never overwritten; changing a stored forecast or run raises an error. MarketLab mirrors it: skip if equal, reject if different (51012/51015), immutable triggers.
+\end{tight}}
+
+\vspace{0.5mm}
+\begin{notebox}
+{\scriptsize\bfseries\color{navy}The limitation I would fix first:\quad}
+{\scriptsize VSEF \code{upsert} is a full-table rewrite when no symbol/timeframe filter is given, and publish is \code{rmtree} then \code{rename} --- not atomic (\code{spark_ingest.py:175--180}): O(table) per batch plus a crash window.}
+\end{notebox}
+\end{column}
+
+\begin{column}{0.45\linewidth}
+\sechead{AT 1B ROWS: TWO LEGAL PATHS}\par\vspace{0.4mm}
+{\scriptsize
+\begin{tabular}{@{}p{2.3cm}p{3.35cm}@{}}
+\toprule
+\rowcolor{navy}\color{white}\textbf{Path} & \color{white}\textbf{What it costs} \\
+\midrule
+Append version / delta file + compaction & cheap writes; readers merge or read a compacted partition; compaction must be scheduled and monitored \\
+\rowcolor{rowalt}
+Set-based \code{MERGE} inside one partition & rewrites the files that hold matching rows (Iceberg behaviour); still dead tuples and vacuum debt in a row store \\
+\bottomrule
+\end{tabular}}
+\vspace{1.2mm}
+
+\sechead{DECISION RULE}\par\vspace{0.4mm}
+{\scriptsize
+Corrections are rare and auditable $\to$ append + pointer. Corrections are frequent and single-row $\to$ row store with partition-local MERGE and a vacuum budget; measure both before choosing.}
+\end{column}
+\end{columns}
+\vspace{0.3mm}
+\smallnote{External: PostgreSQL \code{MERGE} and \S24.1 vacuuming; Iceberg MERGE rewrites only affected files. Evidence: \code{research_data/point_in_time/processed/}, VNFinLake \code{app/pipeline/state.py}, \code{app/pipeline/ledger.py}.}
+\end{frame}
+
+% ====================================================================== 6 delete
+\begin{frame}[t]
+\frametitle{Delete: drop the partition, not a million rows}
+\framesubtitle{Q1 · DELETE}
+
+\begin{columns}[T]
+\begin{column}{0.47\linewidth}
+\sechead{WHAT EXISTS TODAY (HONEST START)}\par\vspace{0.5mm}
+\begin{tight}
+\scriptsize
+\item \cL{} \textbf{No legacy system does partition drop or bulk row delete.} VSEF replaces whole tables; VNFinLake keeps S3 versions and restores objects (2,563 objects / 214 MB / 52.6 s, isolated); MarketLab blocks deletes via foreign keys and guard triggers. Partition lifecycle below is therefore a proposal (\cS), not a capability.
+\end{tight}
+
+\vspace{1.4mm}
+\sechead{WHAT I WOULD BUILD AT 1B}\par\vspace{0.5mm}
+\begin{tight}
+\scriptsize
+\item \cS{} \textbf{Time-partitioned retention:} \code{DROP TABLE} / \code{DETACH PARTITION} removes a period far faster than bulk \code{DELETE} and avoids the vacuum it creates (PostgreSQL \S5.13). SQL Server can switch an aligned partition out (table and indexes must be aligned).
+\item \cS{} \textbf{Object store:} delete or rewrite partition prefixes; no vacuum, but orphan files and snapshot expiry must be managed.
+\item \cS{} \textbf{Erase-by-entity} (a subject request) needs an entity index across raw, curated and backup copies, and a retention decision per copy. That is an architecture choice, not a query.
+\end{tight}
+\end{column}
+
+\begin{column}{0.50\linewidth}
+\sechead{THREE MECHANISMS, THREE FAILURE MODES}\par\vspace{0.4mm}
+{\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}p{2.15cm}p{2.15cm}p{2.15cm}@{}}
+\toprule
+\rowcolor{navy}\color{white}\textbf{DROP / DETACH partition} & \color{white}\textbf{Bulk DELETE} & \color{white}\textbf{Soft delete + TTL} \\
+\midrule
+seconds per period; no vacuum; destructive if the bound is wrong & WAL per row; dead tuples; vacuum debt; replicates to every copy & cheap write; every reader must filter; space reclaimed only at purge; TTL is async \\
+\bottomrule
+\end{tabular}}
+\vspace{1.4mm}
+
+\begin{notebox}
+{\scriptsize\bfseries\color{navy}Partition granularity itself is a trade-off.\quad}
+{\scriptsize PostgreSQL warns planning time and memory grow with many partitions --- more is not better. Start with 12--36 time partitions plus a tenant dimension.}
+\end{notebox}
+\vspace{0.8mm}
+\smallnote{External: PostgreSQL \S5.13 (DROP/DETACH vs DELETE; planner cost with thousands of partitions) and \S24.1; SQL Server partitioned tables and aligned indexes.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ======================================================================= 7 query
+\begin{frame}[t]
+\frametitle{Query: three access paths, three mechanisms --- and the venue in the key}
+\framesubtitle{Q1 · QUERY}
+
+\begin{columns}[T]
+\begin{column}{0.50\linewidth}
+\sechead{IMPLEMENTED MECHANISMS}\par\vspace{0.4mm}
+{\scriptsize
+\begin{tight}
+\item \cI{} \textbf{Covering index.} MarketLab: \code{IX_DailyPrice_Date} and \code{IX_IndexMembership_Stock} carry \code{INCLUDE} payload columns. PostgreSQL \S11.3: leading equality columns bound the scan; \code{INCLUDE} columns are checked in the index.
+\item \cI{} \textbf{Partition pruning.} VSEF lakehouse: 403 partitions = 403 files keyed \code{market/timeframe/symbol}; Spark discovers partition columns from paths and prunes on them. One symbol+timeframe+date query reads 1 of 403 files (mean 29,285 rows/file).
+\item \cI/\cD{} \textbf{Columnar compression.} 11,802,020 rows in 177 MB $\approx$ 15.7 B/row compressed vs 100--300 B/row assumed raw; SQL Server columnstore documents ~10$\times$.
+\end{tight}}
+
+\vspace{0.6mm}
+\begin{notebox}
+{\scriptsize\bfseries\color{navy}The key has to include the venue.\quad}
+{\scriptsize \code{SCC} is Semirara (PSEi, 23.90) and Siam Cement (SET50, 388.00): 1,023 shared dates, different closes. With \code{(market, symbol, timeframe, datetime, source)}: 0 duplicates; 5,505,989 keys hold two providers by design.}
+\end{notebox}
+\end{column}
+
+\begin{column}{0.46\linewidth}
+\sechead{WHAT I WOULD ADD AT 1B}\par\vspace{0.3mm}
+{\scriptsize
+\begin{tight}
+\item \cS{} \textbf{Keyset pagination} (\code{WHERE key > last ORDER BY key LIMIT n}); \S7.6: a large \code{OFFSET} still computes skipped rows.
+\item \cS{} \textbf{BRIN} on the time column: small, block-range summaries, lossy (\S71.1).
+\item \cS{} \textbf{Separate read copy:} columnar for scans; row store only for point updates.
+\item \cS{} \textbf{Plan checks} on the pruned query only.
+\end{tight}}
+
+\vspace{0.8mm}
+\sechead{WHAT WOULD BREAK FIRST}\par\vspace{0.3mm}
+{\scriptsize Too many partitions (plan time, memory); a hot partition; a filter column outside the path; \code{OFFSET} pagination.}
+\end{column}
+\end{columns}
+\vspace{0.2mm}
+\smallnote{External: PostgreSQL \S11.3, \S7.6, \S71.1, \S5.13; Spark SQL Parquet partition discovery; SQL Server columnstore guidance. Own data: \code{data/lakehouse/ohlcv_current}.}
+\end{frame}
+
+% ================================================================= 8 bottlenecks
+\begin{frame}[t]
+\frametitle{What actually breaks at 1B: six operations, six bottlenecks}
+\framesubtitle{Q1 · BOTTLENECKS, TRADE-OFFS AND THE FIVE NUMBERS TO MEASURE}
+
+{\tiny
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}p{1.55cm}p{3.2cm}p{3.25cm}p{6.45cm}@{}}
+\toprule
+\rowcolor{navy}\color{white}\textbf{Operation} & \color{white}\textbf{Breaks first} & \color{white}\textbf{Trade-off} & \color{white}\textbf{Anchor in something I ran} \\
+\midrule
+Bulk insert & index write amplification, WAL, statistics & index now vs rebuild later & 12.1M rows rebuilt in 121 s; no index cost measured \\
+\rowcolor{white}
+Point read & hot partition, random I/O, cache misses & row store vs columnar & covering index in MarketLab; 1/403 files in VSEF \\
+Range scan & full scans, plan time, memory & columnar vs cheap row updates & 15.7 B/row compressed vs 100--300 B/row raw assumption \\
+\rowcolor{white}
+Single-row update & page splits, bloat, index churn, vacuum debt & mutable state vs append + compaction & VSEF upsert = full rewrite (\cL); SCD-2 intervals (\cI) \\
+Bulk delete & WAL, vacuum, replicas, backup windows & partition drop vs DELETE vs TTL & none at scale; PostgreSQL documents DROP/DETACH as the fast path \\
+\rowcolor{white}
+Erase by entity & no entity index across raw, curated, backups & retention vs compliance & not implemented; needs an entity index by construction \\
+\bottomrule
+\end{tabular}}
+
+\vspace{1.5mm}
+\begin{columns}[T]
+\begin{column}{0.58\linewidth}
+\begin{notebox}
+{\scriptsize\bfseries\color{navy}Cross-cutting trade-offs to say out loud\par}
+{\scriptsize \textbf{Consistency:} a conditional write is cheap for one entity (DynamoDB condition) and needs a transaction across entities (100 actions / 4 MB limit). \textbf{One node vs cluster:} distribution buys scan throughput and pays shuffle for point lookups and coordination for updates. \textbf{Storage:} columnar buys scan and compression, row store buys point mutation.}
+\end{notebox}
+\end{column}
+\begin{column}{0.39\linewidth}
+\begin{notebox}[colframe=teal]
+{\scriptsize\bfseries\color{teal}Five numbers to measure first\par}
+{\scriptsize bulk-load rate $\cdot$ point-lookup P95 $\cdot$ range-scan elapsed $\cdot$ one-partition rewrite $\cdot$ erase-by-entity time. \textbf{None measured at 1B --- all \cA.}}
+\end{notebox}
+\end{column}
+\end{columns}
+\vspace{0.2mm}
+\smallnote{All six operations map onto the scenario's assumptions (append-mostly, point/range by entity+time, rare corrections, occasional erasure).}
+\end{frame}
+
+% ================================================================ 9 Q2 failure tax
+\begin{frame}[t]
+\frametitle{Q2 · What failed is data: a failure taxonomy, not a status code}
+\framesubtitle{Q2 · ACQUISITION REALITY CHECK}
+
+\begin{columns}[T]
+\begin{column}{0.48\linewidth}
+\sechead{MEASURED: TWO REAL ACQUISITIONS}\par\vspace{0.4mm}
+{\scriptsize
+\begin{tight}
+\item \cD{} \textbf{EOD crawl, 30 PSEi symbols, 90 attempts:} 49 empty, 30 missing mapping, 11 failed (HTTP 404). Usable rows: \textbf{0}. Reported as \code{partial_eod_with_public_provider_gaps} --- not as zero.
+\item \cD{} \textbf{News v1.1, 8 provider adapters (5 disclosure + 3 GDELT discovery):} 3 returned records (HOSE 920, IDX 1,116, PSE EDGE 774 $\to$ \textbf{2,810 canonical} of 2,825 raw); SET and Bursa HTTP 403; GDELT BigQuery needs a billed project; GDELT bulk failed certificate validation; GDELT HTTP discovery disabled.
+\item \cI{} \textbf{Closed status taxonomy:} success, partial, rate\_limited, failed, provider\_unavailable, runtime\_network\_blocked, empty, mapping\_missing, not\_attempted --- plus a network smoke check before blaming a provider.
+\end{tight}}
+\end{column}
+
+\begin{column}{0.49\linewidth}
+\begin{notebox}[colframe=failfg]
+{\scriptsize\bfseries\color{failfg}Correction I made to my own reading\par}
+{\scriptsize Three live news acquisitions gave \textbf{3,049 / 3,049 / 2,810} canonical rows. The difference is \textbf{one transient IDX per-security failure}: 1,355 $\to$ 1,116 rows ($-$239), classified \code{PROVIDER_UNAVAILABLE} and surfaced as \code{FAIL_PROVIDER_ACQUISITION_VARIABLE}. The canonicaliser did not drift: replay from the frozen raw snapshot, \textbf{0 network calls}, reproduced 2,810 rows with the same core SHA-256.}
+\end{notebox}
+\vspace{1mm}
+
+\sechead{WHY THAT DISTINCTION MATTERS}\par\vspace{0.4mm}
+{\scriptsize
+Live counts are a property of the source at that minute; the transform must be deterministic, and the run must say which of the two it is reporting. A crawler that reports \enquote{2,810} without the failure record has hidden a 239-row gap.}
+\end{column}
+\end{columns}
+\vspace{1mm}
+\smallnote{Evidence: \code{data/quality/asean_eod_crawl_report.json}, \code{paper_outputs/asean_event_recovery_news_v1_1_provider_recovery/} (report, manifest, \code{PROVIDER_CAPABILITY_MATRIX.csv}).}
+\end{frame}
+
+% ========================================================== 10 rate + recovery
+\begin{frame}[t]
+\frametitle{Rate limits and recovery: pace locally, coordinate globally, state the loss window}
+\framesubtitle{Q2 · RELIABILITY, PACING, DURABILITY}
+
+\begin{columns}[T]
+\begin{column}{0.50\linewidth}
+\sechead{IMPLEMENTED}\par\vspace{0.4mm}
+{\scriptsize
+\begin{tight}
+\item \cI{} \textbf{Client pacing}: 180 req/min, 0.45 s minimum interval, jitter; retries only on 429, 5xx, timeout; exponential backoff (2 s base); honours wait value in error text; \code{rate_limited} is distinct from \code{failed}.
+\item \cI/\cD{} \textbf{A local limiter is not a limit.} A process-local limiter is bypassed by a second collector; VNFinLake moved the reservation into DynamoDB (\code{next_at} condition, 10.1 s per source) so a cold start cannot reset it.
+\item \cI{} \textbf{Leases and fences}: an expired owner can never publish; pointer generation is checked in the same transaction.
+\item \cD{} \textbf{Restart}: injected disconnect gave archive gap 61.6 s, recovery 111.0 s, 0 duplicate events; missed events not measured.
+\end{tight}}
+\end{column}
+
+\begin{column}{0.47\linewidth}
+\begin{notebox}[colframe=amberfg]
+{\scriptsize\bfseries\color{amberfg}Stated limits, not hidden\par}
+{\scriptsize \textbf{Journal:} the pending-batch journal sits on ephemeral task storage; code reports \code{durable_journal=False} and a real loss window. \textbf{Alerts:} 18 alarms wired, 0 confirmed subscriptions. \textbf{Drills:} object-level restore (2,563 objects / 214 MB / 52.6 s), isolated, same region --- not disaster recovery.}
+\end{notebox}
+\vspace{0.6mm}
+
+\sechead{PROPOSED AT SCALE}\par\vspace{0.3mm}
+{\scriptsize
+\begin{tight}
+\item \cS{} Per-host queues with bounded concurrency; circuit breaker on repeated 429/5xx; backpressure, not more workers.
+\item \cS{} Never rotate identities, keys or IPs to evade a quota (RFC 6585: 429; \code{Retry-After}).
+\item \cS{} Durable journal outside the task (queue or object store) before any zero-loss claim.
+\end{tight}}
+\end{column}
+\end{columns}
+\vspace{0.4mm}
+\smallnote{External: RFC 6585; S3 conditional writes; DynamoDB \code{TransactWriteItems}. Evidence: \code{src/vsef_data/rate_limit.py}, VNFinLake \code{docs/V5_ACCEPTANCE_REPORT.md}, \code{docs/evidence/v5-hardening/}.}
+\end{frame}
+
+% ============================================================ 11 heterogeneous
+\begin{frame}[t]
+\frametitle{Heterogeneous sources: one schema, an adapter per source, an honest capability matrix}
+\framesubtitle{Q2 · SCHEMA CHANGE AND SOURCE DIVERSITY}
+
+\begin{columns}[T]
+\begin{column}{0.50\linewidth}
+\sechead{IMPLEMENTED}\par\vspace{0.4mm}
+{\scriptsize
+\begin{tight}
+\item \cI{} \textbf{Capability matrix per provider}, not optimistic code: timestamp precision (\code{ANNOUNCEMENT_DATETIME}, \code{POSTED_DATE_EPOCH_SECONDS}, \code{PUBLISH_DATE_TIME}, date-only), company filter, date filter, pagination style, rate-limit observed, authentication needed, licence needed, blocking reason.
+\item \cI{} \textbf{Do not invent missing facts.} Date-only is never given a clock time; price and volume are separate (PSE EDGE publishes value, so 39,967 PSEi rows carry NULL volume --- no synthetic share count); timezone mapped per market; 6+ column-alias spellings mapped to one canonical schema.
+\item \cI{} \textbf{Version on every row} (\code{pipeline_version}); raw provider payload kept beside the normalised copy; the served dataset is locked by file hashes.
+\item \cD{} \textbf{Drift is a hard stop:} VNFinLake rejects schema/unit/adjustment changes and pins its configuration by SHA-256 and byte length.
+\end{tight}}
+\end{column}
+
+\begin{column}{0.47\linewidth}
+\sechead{HOW I WOULD RUN IT AT SCALE}\par\vspace{0.4mm}
+{\scriptsize
+\begin{tight}
+\item \cS{} Contract tests per adapter against a stored fixture; fail the build, not the load.
+\item \cS{} Raw payload is immutable and addressable; a parser change re-derives canonical rows and the difference is inspected.
+\item \cS{} Quarantine bucket for pages that fail parsing; a null never becomes zero.
+\item \cS{} Schema registry with a declared type per column; an unannounced column addition is an alert, not silent acceptance.
+\end{tight}}
+\vspace{1.2mm}
+
+\begin{notebox}
+{\scriptsize\bfseries\color{navy}The case that taught me this\par}
+{\scriptsize Same column name, different meaning: PSE EDGE \enquote{volume} is trading value. Writing it to a \code{volume} column would have fabricated 39,967 rows of impossible share counts. Null plus a documented policy was the correct output.}
+\end{notebox}
+\end{column}
+\end{columns}
+\vspace{0.3mm}
+\smallnote{Evidence: \code{src/market_data/spark_schema.py} (aliases), \code{data/quality/final_data_verification.json} (volume policy), \code{PROVIDER_CAPABILITY_MATRIX.csv}, \code{data/manifests/dataset_lock_asean_5_market_eod_2026_07_01.json}.}
+\end{frame}
+
+% ======================================================= 12 dedupe + entities
+\begin{frame}[t]
+\frametitle{Duplicates are auditable; syndication is not corroboration; a ticker is not an identity}
+\framesubtitle{Q2 · DEDUPLICATION AND ENTITY RESOLUTION}
+
+\begin{columns}[T]
+\begin{column}{0.50\linewidth}
+\sechead{IMPLEMENTED}\par\vspace{0.4mm}
+{\scriptsize
+\begin{tight}
+\item \cI{} \textbf{Deterministic identity:} \code{news_id} from security, source, URL, publication time and headline; normalised URL and headline; the rule is written into the audit row.
+\item \cD{} \textbf{Removal is counted:} 2,825 raw $\to$ 2,810 canonical; 15 duplicate IDs/URLs removed; 1,019 duplicate-headline flags kept for review.
+\item \cI{} \textbf{Different source $\neq$ duplicate.} The lakehouse key contains source: 5,505,989 symbol-time keys hold two provider rows (VN 1m: 4,352,334 keys $\times$ 2); 0 duplicates under the full key.
+\item \cI{} \textbf{Syndication test:} same domain, same wire, same author or headline similarity $\ge$ 0.92 $\to$ \code{SAME_ORIGIN} / \code{LIKELY_SYNDICATED}, never \code{INDEPENDENT}.
+\item \cD{} \textbf{Result:} 0 of 40 frozen events recovered as validated from public archives because no pair passed the two-independent-source rule; 20 discovery-only candidates kept, not promoted.
+\end{tight}}
+\end{column}
+
+\begin{column}{0.47\linewidth}
+\sechead{ENTITY RESOLUTION: REFUSE WHEN UNPROVEN}\par\vspace{0.4mm}
+{\scriptsize
+\begin{tight}
+\item \cI{} \textbf{Ticker is not an identity.} PIT entity candidates stay \code{UNRESOLVED} (0 promoted) when only ticker + exchange exist; an alias needs provenance and a validity window.
+\item \cD{} \textbf{The collision is real:} \code{SCC} = Semirara (PSEi, 23.90) and Siam Cement (SET50, 388.00), 1,023 dates apart by price. Same symbol, two companies.
+\item \cS{} \textbf{At scale:} blocking keys + alias table with \code{valid_from}/\code{valid_to} and provenance hash; auto-resolve only on an exact proven alias; everything else goes to a review queue with a decision code.
+\end{tight}}
+
+\vspace{1mm}
+\begin{notebox}[colframe=teal]
+{\scriptsize\bfseries\color{teal}Why it matters for a crawler\par}
+{\scriptsize Two reprints of one press release look like corroboration to a naive counter. The independence test turns \enquote{two sources} into \enquote{one disclosure, two copies} --- which is the truth.}
+\end{notebox}
+\end{column}
+\end{columns}
+\vspace{0.3mm}
+\smallnote{Evidence: \code{scripts/event_recovery/news_v1/}, \code{news_v1_6/adapters.py}, \code{news_v1_6} report; \code{scripts/point_in_time/pit_pipeline.py} (entity candidates); \code{data/lakehouse/full_asean_eod_ohlcv_current}.}
+\end{frame}
+
+% ================================================== 13 access, compliance, recovery
+\begin{frame}[t]
+\frametitle{Permission first: stop on 403, keep only what you may keep, prove the bytes}
+\framesubtitle{Q2 · ACCESS RESTRICTIONS, COMPLIANCE, RECOVERY}
+
+\begin{columns}[T]
+\begin{column}{0.50\linewidth}
+\sechead{ACCESS AND COMPLIANCE: WHAT WAS ACTUALLY DONE}\par\vspace{0.3mm}
+{\scriptsize
+\begin{tight}
+\item \cI/\cD{} \textbf{403 and 401 are a stop, not a puzzle.} SET and Bursa are recorded \code{ACCESS_RESTRICTED_HTTP_403}; no login, CAPTCHA, paywall bypass, TLS bypass or hidden endpoint exists in the code.
+\item \cD{} \textbf{Robots:} one outlet's internal \code{/search} was disallowed, so that path was not requested. \textbf{Compliance here was procedural} --- I wrote no robots.txt parser; the check is recorded in the report and must not be described as automatic.
+\item \cI{} \textbf{Store the minimum:} headline, publication time, URL, structured metadata and hashes; article bodies are not retained (\code{COPYRIGHT_SAFE_METADATA_ONLY_BODY_NOT_RETAINED}); 22 Tier-2 records in v1.6.
+\item \cI{} \textbf{Rights record per source:} licence required / authentication required / unverified licence flag travels with the provider, not in someone's memory.
+\end{tight}}
+\end{column}
+
+\begin{column}{0.47\linewidth}
+\sechead{RECOVERY: BYTES YOU CAN PROVE}\par\vspace{0.3mm}
+{\scriptsize
+\begin{tight}
+\item \cI{} \textbf{Content-addressed raw:} key from the content hash; SHA-256 of the body and of the stored gzip kept as object metadata; conditional PUT; readback HEAD compares size and both hashes before acknowledgement.
+\item \cI{} \textbf{Resume by evidence:} a crawl skips a symbol only when the normalised file already covers the window; failed attempts are recorded per provider.
+\item \cD{} \textbf{Deterministic replay:} frozen snapshot $\to$ 0 network calls $\to$ 2,810 rows, identical core SHA-256. Failed runs are kept, never deleted to make a rerun look clean.
+\end{tight}}
+\vspace{0.5mm}
+
+\begin{notebox}
+{\scriptsize\bfseries\color{navy}Authority used\par}
+{\scriptsize RFC 9309: robots rules \enquote{are not a form of access authorization} --- permission still comes from the source's terms and a written rights record.}
+\end{notebox}
+\end{column}
+\end{columns}
+\vspace{0.2mm}
+\smallnote{Evidence: \code{paper_outputs/asean_event_recovery_news_v1_6_.../}; VNFinLake \code{backend/app/live/archive.py}; \code{src/market_data/asean_eod_crawler.py}.}
+\end{frame}
+
+% ====================================================================== 14 close
+\begin{frame}[t]
+\frametitle{Six rules I would ship --- and what I would not build}
+\framesubtitle{PART 2 · CLOSE, SOURCES AND AI USE}
+
+\begin{columns}[T]
+\begin{column}{0.47\linewidth}
+\sechead{SIX RULES, EACH BACKED BY A SYSTEM ABOVE}\par\vspace{0.3mm}
+{\scriptsize
+\begin{tight}
+\item \textbf{1 · Keep raw bytes immutable and hashed} before any transform.
+\item \textbf{2 · One key:} tenant/market + entity + time + source (\code{SCC}; 0 duplicates under it).
+\item \textbf{3 · Partition by time, prune by path, one file per partition} (403 of 403).
+\item \textbf{4 · Corrections append; publish by pointer, never overwrite} (SCD-2; fenced swap).
+\item \textbf{5 · Classify every failure; a live count is not a transform result} (9 statuses; 3,049 vs 2,810).
+\item \textbf{6 · Measure before choosing the engine} --- five numbers, slide 8.
+\end{tight}}
+\end{column}
+
+\begin{column}{0.50\linewidth}
+\sechead{WHAT I WOULD NOT BUILD}\par\vspace{0.3mm}
+{\scriptsize
+\begin{tight}
+\item One mutable row table serving both point updates and billion-row scans.
+\item A crawler that rotates identities, keys or IPs to beat a quota.
+\item A deduplicator that deletes the evidence of what it removed.
+\item A global \enquote{latest} flag every reader must remember to filter.
+\end{tight}}
+\vspace{1mm}
+
+\begin{notebox}[top=3pt,bottom=3pt]
+{\scriptsize\bfseries\color{navy}Sources and disclosure\par}
+{\scriptsize \textbf{Own systems, read-only:} VSEF lakehouse, PIT, H5, decay ledger; VNFinLake; MarketLab VN30; news v1--v1.6; ICUE.\newline
+\textbf{Authority:} PostgreSQL \S5.13, \S7.6, \S11.3, \S24.1, \S71.1; SQL Server partitioning/columnstore; Spark Parquet; Iceberg; S3; DynamoDB; RFC 9309; RFC 6585.\newline
+\textbf{AI use:} Hermes (DeepSeek) read the repos, fetched docs and drafted slides; a script re-read 58 headline numbers (58/58 pass). Evidence: \code{evidence/}.}
+\end{notebox}
+\end{column}
+\end{columns}
+\end{frame}
+
+\end{document}
