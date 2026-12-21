@@ -91,15 +91,15 @@ a non-partition column falls back to scanning everything.
 **Query — three access paths?**
 (a) Partition pruning: 403 partitions = 403 files keyed market/timeframe/symbol;
 Spark discovers partition columns from the paths and prunes on them; a
-symbol+timeframe+date query reads 1 of 403 files, mean 29,285 rows/file.
+market+symbol+timeframe query reads 1 of 403 files, mean 29,285 rows/file.
 (b) Composite B-tree with the equality column first and covering INCLUDE
-columns: MarketLab `IX_DailyPrice_Date` and `IX_IndexMembership_Stock`; PostgreSQL
-§11.3 — leading equality columns bound the scan, INCLUDE columns are checked in
-the index. (c) Columnar for scans: 11,802,020 rows in 177 MiB ≈ 15.7 B/row
+columns: MarketLab `IX_DailyPrice_Date` and `IX_IndexMembership_Stock`. Leading
+equality columns bound the scan (PostgreSQL §11.3); INCLUDE columns are payload
+that lets the query be answered from the index, not search keys (§11.9). (c) Columnar for scans: 11,802,020 rows in 177 MiB ≈ 15.7 B/row
 compressed against 100–300 B/row assumed raw; SQL Server documents ~10× for
 columnstore on this table class. Plus keyset pagination instead of OFFSET
 (§7.6: skipped rows are still computed), and BRIN on the time column for
-naturally ordered data (§71.1: tiny index, lossy, rows rechecked).
+naturally ordered data (§65.5: tiny index, lossy, rows rechecked).
 
 **What breaks first on query?**
 Too many partitions (plan time, memory), a hot partition (one tenant, one date),
@@ -107,11 +107,12 @@ a filter column outside the partition path, and OFFSET pagination on a billion
 rows.
 
 **Why did you put the venue in the key?**
-Because the ticker alone is not unique: `SCC` is Semirara on PSEi at 23.90 and
-Siam Cement on SET50 at 388.00 — 1,023 shared dates, different closes. With
+Because the ticker alone is not unique: `SCC` is Semirara on PSEi and Siam Cement
+on SET50. On 5 January 2022 they closed at 23.90 and 388.00, and across 1,023
+shared dates the closes never agree. With
 `(market, symbol, timeframe, datetime, source)` the lakehouse has 0 duplicates,
-and 5,505,989 symbol-time keys deliberately hold two provider rows because
-source is part of the key.
+and 5,504,966 market–symbol–time keys deliberately hold rows from more than one
+provider because source is part of the key.
 
 ---
 
@@ -148,17 +149,19 @@ scale: contract tests per adapter against fixtures, a schema registry, a
 quarantine bucket, and immutable raw payloads so a parser change can be diffed.
 
 **Rate limits?**
-180 req/min, 0.45 s minimum interval, jitter; retry only on 429, 5xx, timeout;
-exponential backoff from a 2 s base; honour the wait value in the error text;
-`rate_limited` distinct from `failed`. The lesson: a process-local limiter is
+Two clients. The Vietnam downloader is capped at 180 requests/min (0.45 s minimum
+interval, jitter), retries rate-limit, timeout and connection errors with
+exponential backoff and honours a wait value in the error text. The ASEAN crawler
+retries 429, 5xx and network errors with exponential backoff from a 2 s base.
+`rate_limited` is distinct from `failed`. The lesson: a process-local limiter is
 not a limit — a second collector bypasses it. VNFinLake moved the reservation
 into DynamoDB (`next_at` condition, 10.1 s per source) so a cold start cannot
 reset it. RFC 6585: 429 means too many requests and Retry-After may be sent.
 Never rotate identities, keys or IPs to evade a quota.
 
 **Duplicates and entity resolution?**
-Deterministic `news_id` from security, source, URL, publication time and
-headline; removal is counted, not silent: 2,825 raw → 2,810 canonical, 15
+Deterministic `news_id`, a hash of provider, URL, first-seen time and headline
+(lower-cased, whitespace collapsed); removal is counted, not silent: 2,825 raw → 2,810 canonical, 15
 duplicate IDs/URLs removed, 1,019 duplicate-headline flags audited. Different
 source ≠ duplicate (the key contains source). Syndication is not corroboration:
 same domain, same wire, same author or headline similarity ≥ 0.92 →
@@ -182,8 +185,9 @@ terms and a written rights record.
 **Recovery and durability?**
 Content-addressed raw (key from the content hash), SHA-256 of body and stored
 gzip in object metadata, conditional PUT, readback HEAD comparing size and both
-hashes before acknowledgement. Resume by evidence: skip a symbol only when the
-normalised file already covers the window; record failed attempts per provider.
+hashes before acknowledgement. Resume by evidence: skip a symbol whose normalised
+file already has full or partial coverage (so a partial file is not re-fetched
+without an overwrite); record failed attempts per provider.
 Deterministic replay from a frozen snapshot. Known gap, stated: the pending-batch
 journal lives on ephemeral task storage and the code reports
 `durable_journal=False`; 18 alarms are wired but 0 subscriptions are confirmed;
@@ -235,16 +239,16 @@ design more than any vendor claim.
 ## 5. Verification and integrity questions
 
 **How do I know the numbers are real?**
-the claim-check script in the working repository (not shipped here) re-reads the named artifact for every headline
+A claim-check script in the working repository (not shipped here) re-reads the named artifact for every headline
 number (lakehouse Parquet metadata, ingestion-run log, validation report,
 latency report, SQL schema files, backfill job record, news manifest, crawl
 report, H5 receipts, ICUE verification JSON). 58/58 pass; exit code 0.
 
 **Did this work touch Part 1?**
-The Part 1 documents were edited in a final audit (language, layout, AI declaration, and one misquoted calibration pair, now 0.86 predicted vs 0.74 observed); no validated result or model changed. Part 1 `submission/pqos_predictions.csv` is byte-identical to the locked SHA-256. The baseline in `evidence/part1_baseline_sha256.txt` pins the current eight Part 1 files; all eight verify `OK`. Source repositories were opened read-only.
+The Part 1 documents were revised in a final editing pass (academic layout, language, AI declaration, and one misquoted calibration pair, now 0.86 predicted vs 0.74 observed); no validated result or model changed. Part 1 `submission/pqos_predictions.csv` is byte-identical to the locked SHA-256. The baseline in `evidence/part1_baseline_sha256.txt` pins the current eight Part 1 files; all eight verify `OK`. Source repositories were opened read-only.
 
 **What did the AI do?**
-OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation, debugging, refactoring, documentation and drafting the slides. Anthropic Claude Code assisted with the final consistency audit, language editing and layout. The author directed the problem formulation, methods, analysis and conclusions, reviewed and tested the AI-assisted work, and takes full responsibility for it. Hermes Agent read the cited evidence repositories read-only. A claim-check script in the working repository (not shipped here) re-read 58 headline numbers from their artifacts (58/58 pass); the remaining figures were checked by reading the named source file. Disclosed on slide 14.
+OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation, debugging, refactoring, documentation and drafting the slides. Anthropic Claude Code assisted with the consistency audit, fact checks against the source artifacts, language revision and layout. The author directed the problem formulation, methods, analysis and conclusions, reviewed and tested the AI-assisted work, and takes full responsibility for it. Hermes Agent read the cited evidence repositories read-only. A claim-check script in the working repository (not shipped here) re-read 58 headline numbers from their artifacts (58/58 pass); the remaining figures were checked by reading the named source file. Disclosed on slide 14.
 
 ---
 

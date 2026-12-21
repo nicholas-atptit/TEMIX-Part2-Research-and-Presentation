@@ -73,8 +73,8 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
    the failed recall gate (0.778 < 0.80; 0/40 freeze events recovered) and the
    missing robots.txt reader are stated openly.
 4. **A presentation package built for scrutiny.** Fourteen 16:9 frames with
-   consistent evidence labels, 3,458 words of embedded speaker notes
-   (about 24:53 at 139 words/min), a technical Q&A preparation, a 16-source
+   consistent evidence labels, 3,456 words of embedded speaker notes
+   (about 24:52 at 139 words/min), a technical Q&A preparation, a 19-source
    reference list and a detailed evidence summary.
 
 ---
@@ -92,13 +92,13 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
   was re-run for this presentation.
 - **Verification standard.** A claim-check pass re-read 58 headline numbers
   from their named source artifacts (58/58 matched). Remaining figures were
-  verified by reading the named source file. The 16 external references were
-  resolved before submission and are listed in `references/REFERENCES.md`.
+  verified by reading the named source file. The 19 external references were
+  checked against their pages and are listed in `references/REFERENCES.md`.
 - **Talk structure.** Slide 1 states the two questions, assumptions and
-  evidence labels; slides 2–9 answer Question 1 (evidence base, architecture,
-  insert, update, delete, query, bottlenecks); slides 10–13 answer Question 2
-  (acquisition reality, reliability, schema/source diversity, deduplication,
-  compliance); slide 14 closes with six rules, references and the AI-use
+  evidence labels; slide 2 the evidence base; slides 3–8 answer Question 1
+  (architecture, insert, update, delete, query, bottlenecks); slides 9–13 answer
+  Question 2 (acquisition failures, rate limits, source changes, deduplication,
+  access and recovery); slide 14 gives the design rules and the AI-use
   declaration.
 
 ---
@@ -154,7 +154,7 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
 
 ## 6. Practical implications
 
-- **Six rules to ship:** keep raw bytes immutable and hashed before any
+- **Six design rules:** keep raw bytes immutable and hashed before any
   transform; one key = tenant/market + entity + time + source; partition by
   time, prune by path, one file per partition; corrections append and publish
   by pointer rather than overwrite; classify every failure because a live count
@@ -212,9 +212,9 @@ evidence/       PART2_EVIDENCE_BASE_EN.md   research evidence summary (EN)
                                             the implemented/not-implemented split
                 part1_baseline_sha256.txt   hashes of the eight Part 1 files
                                             pinned for cross-repository checks
-supporting/     TEMIX_Part2_Speaker_Notes.md  per-slide notes, ~24:53 at 139 wpm
+supporting/     TEMIX_Part2_Speaker_Notes.md  per-slide notes, ~24:52 at 139 wpm
                 TEMIX_Part2_QA_Prep.md        technical Q&A preparation
-references/     REFERENCES.md             16 cited sources
+references/     REFERENCES.md             19 cited sources
 candidate_brief/  the official Part 2 brief and the package overview
 ```
 
@@ -223,20 +223,20 @@ speaker notes live there and are embedded in the PPTX notes pane.
 
 Slide-by-slide structure:
 
-1. A billion rows, and a web that does not cooperate
-2. What I built, and what it measured
-3. Immutable partitions plus a small control plane
-4. Insert: stage, sort, write once, make retries harmless
+1. Billion-row tables and web data acquisition
+2. Evidence base: six systems, none at one billion rows
+3. Architecture: immutable partitions and a small control plane
+4. Insert: stage, sort, write once, make retries safe
 5. Update: append the correction, then move a pointer
 6. Delete: drop the partition, not the rows
-7. Query: read less data, and put the venue in the key
-8. What breaks first, and what I would measure
-9. Failures are data: classify every one
+7. Query: prune partitions and keep the venue in the key
+8. Bottlenecks, trade-offs and missing measurements
+9. Acquisition failures are data and must be classified
 10. Rate limits and recovery: pace centrally, state the loss window
-11. Changing sources: one schema, one adapter each
-12. Reprints are not proof, and a ticker is not an identity
-13. Permission first, then bytes you can prove
-14. Six rules, and what I would not build
+11. Changing sources: one schema, one adapter per source
+12. Duplicates and identity: reprints are not corroboration
+13. Access and recovery: permission first, verifiable bytes
+14. Conclusions and AI use
 
 ---
 
@@ -250,16 +250,16 @@ uv run --no-project --with python-pptx==1.0.2 python source/build_slides.py
 ```
 
 It writes the Beamer source, compiles the PDF with `pdflatex` (needs `beamer`,
-`tcolorbox`, `tikz`, `booktabs`, `lmodern`, `newunicodechar`) and writes the
+`tikz`, `booktabs`, `lmodern`, `newunicodechar`) and writes the
 PPTX with the speaker notes.
 
 Verification status of this package:
 
-- Deck: 14 slides, 16:9, PDF 147,525 B; PPTX 90,211 B with notes on 14/14
+- Deck: 14 slides, 16:9, PDF 181,495 B; PPTX 89,070 B with notes on 14/14
   slides; every page rendered and inspected.
-- Talk length: 3,458 words of embedded speaker notes ≈ 24:53 at 139 words per
+- Talk length: 3,456 words of embedded speaker notes ≈ 24:52 at 139 words per
   minute (limit about 25 minutes).
-- References: 16 sources, listed in `references/REFERENCES.md`.
+- References: 19 sources, listed in `references/REFERENCES.md`.
 - Cross-check: no Part 1 deliverable is included in this repository. The eight
   Part 1 files pinned in `evidence/part1_baseline_sha256.txt` match the current
   Part 1 artifacts.
@@ -268,7 +268,7 @@ Verification status of this package:
 
 ## 10. References and acknowledgements
 
-- [`references/REFERENCES.md`](references/REFERENCES.md) — the 16 external
+- [`references/REFERENCES.md`](references/REFERENCES.md) — the 19 external
   sources cited by the deck (PostgreSQL, SQL Server, Spark, Iceberg, AWS, RFC
   9309, RFC 6585 and the Sitemaps protocol), plus the list of six own systems
   read read-only and not redistributed.
@@ -289,7 +289,8 @@ redistributed in this repository.
 
 OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation,
 debugging, refactoring, documentation and drafting the slides. Anthropic Claude
-Code assisted with the final consistency audit, language editing and layout.
+Code assisted with the consistency audit, fact checks against the source
+artifacts, language revision and layout.
 
 The author directed the problem formulation, methods, analysis and conclusions,
 reviewed and tested the AI-assisted work, and takes full responsibility for it.
@@ -297,7 +298,8 @@ reviewed and tested the AI-assisted work, and takes full responsibility for it.
 Tools and verification: OpenAI Codex (analysis and reporting code in the
 systems whose evidence is cited), Hermes Agent / DeepSeek (read-only review of
 the evidence repositories, documentation lookup, claim checking and drafting of
-this repository) and Claude Code (final audit and rebuild of the deck). A
+this repository) and Claude Code (audit, fact checks, rewriting and rebuild of
+the deck and its companion documents). A
 claim-check pass re-read 58 headline numbers from their source artifacts (58/58
 matched); the remaining figures were checked by reading the named source file.
 Slide 14 and the speaker notes carry the same declaration.

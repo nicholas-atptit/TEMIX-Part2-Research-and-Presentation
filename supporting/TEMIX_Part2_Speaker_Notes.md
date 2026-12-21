@@ -1,7 +1,7 @@
 # TEMIX Part 2 — Speaker notes (English)
 
 Deck: `TEMIX_Part2_Slides.pdf` / `.pptx` — 14 slides, 16:9.
-Total speaking time: **about 25 min** (3,458 words). Q&A: ~20 min.
+Total speaking time: **about 25 min** (3,456 words). Q&A: ~20 min.
 
 Labels used on slides: **IMPL** = code exists and was read; **DEMO** = a run log,
 hash or test proves it ran; **LIMIT** = code path that breaks at scale;
@@ -9,7 +9,7 @@ hash or test proves it ran; **LIMIT** = code path that breaks at scale;
 
 ---
 
-## Slide 1 — Title: A billion rows, and a web that does not cooperate (1:25)
+## Slide 1 — Title: Billion-row tables and web data acquisition (1:25)
 
 Two questions, and my short answers first. For a table with a billion records:
 partition by time, append instead of editing, drop partitions instead of
@@ -33,9 +33,9 @@ assumptions. One boundary up front: nothing here has processed a billion rows.
 
 ---
 
-## Slide 2 — Evidence base: six systems, one pattern (1:55)
+## Slide 2 — Evidence base (1:55)
 
-Walk the table in one pass, not row by row in detail. The pattern: immutable
+The pattern: immutable
 measured evidence, plus a small mutable control plane.
 
 - VSEF lakehouse: 11,802,020 rows, 403 partitions and 403 files, 5 markets, 253
@@ -61,8 +61,8 @@ measured evidence, plus a small mutable control plane.
   rows with 0 guard violations, and recomputed 2,160 values with a maximum
   difference of 1.11e-16.
 
-Then the bottom bar, deliberately: no system here has processed a billion
-rows.
+Then the line at the bottom, deliberately: the largest stored table is 11.8
+million rows, and no system here has processed a billion.
 
 ## Slide 3 — Q1 reference architecture (1:45)
 
@@ -115,7 +115,7 @@ At 1B: sort by tenant, time, entity before the write, load one partition at a
 time, defer or drop secondary indexes during load, use bulk paths (PostgreSQL
 COPY, SQL Server bulk insert), not row inserts. The bottlenecks are index write
 amplification, WAL or checkpoint and statistics maintenance, and per-row
-partition routing. Say the trade-off out loud: index now means fast reads and
+partition routing. The trade-off: index now means fast reads and
 every insert pays; index later means fast load and reads are blocked. And the
 load rate at 1B is unknown — 12.1M in 121 s is a local rebuild, not a benchmark.
 
@@ -169,9 +169,8 @@ managed. And erase-by-entity — a subject request — needs an entity index acr
 raw, curated and backup copies and a retention decision per copy. That is an
 architecture choice, not a query.
 
-Three mechanisms, three failure modes: drop or detach is seconds per period and
-no vacuum, but destructive if the bound is wrong; bulk DELETE writes WAL for
-every row, leaves dead tuples and replicates to every copy; soft delete plus TTL
+Three mechanisms, three failure modes: drop or detach is destructive if the
+bound is wrong; bulk DELETE writes WAL for every row, leaves dead tuples and replicates to every copy; soft delete plus TTL
 is cheap to write but every reader must filter, space is reclaimed only at
 purge, and TTL is asynchronous.
 
@@ -183,32 +182,32 @@ plus a tenant dimension — more is not automatically better.
 
 Three access paths, three mechanisms, and the venue in the key.
 
-Implemented: a covering index in MarketLab — `IX_DailyPrice_Date` and
-`IX_IndexMembership_Stock` carry `INCLUDE` payload columns; PostgreSQL §11.3
-says leading equality columns bound the scan and INCLUDE columns are checked in
-the index. Partition pruning in the VSEF lakehouse: 403 partitions equal 403
+Implemented: covering indexes in MarketLab — `IX_DailyPrice_Date` and
+`IX_IndexMembership_Stock` carry `INCLUDE` columns, so the query can be answered
+from the index alone. In PostgreSQL terms, leading equality columns bound the
+scan (§11.3), and `INCLUDE` columns are payload for index-only scans, not search
+keys (§11.9). Partition pruning in the VSEF lakehouse: 403 partitions equal 403
 files keyed market/timeframe/symbol; Spark discovers partition columns from the
-paths and prunes on them, so a symbol + timeframe + date query reads 1 of 403
+paths and prunes on them, so a market + symbol + timeframe query reads 1 of 403
 files, mean 29,285 rows per file. Columnar compression: 11,802,020 rows in
 177 MiB, about 15.7 bytes per row compressed, against 100–300 bytes per row in my
 raw assumption; SQL Server documents roughly 10× for columnstore on this kind of
 table.
 
-The key has to include the venue. Ticker SCC is Semirara on PSEi at 23.90 and
-Siam Cement on SET50 at 388.00 — 1,023 shared dates, different closes. With
-market, symbol, timeframe, datetime and source in the key there are 0 duplicates,
-and 5,505,989 keys hold two provider rows by design because source is part of
-the key.
+The key has to include the venue. Ticker SCC is Semirara on PSEi and Siam Cement
+on SET50; on 5 January 2022 they closed at 23.90 and 388.00, and across 1,023
+shared dates the closes never agree. With market, symbol, timeframe, datetime and
+source in the key there are 0 duplicates. 5,504,966 market–symbol–time keys hold
+rows from more than one provider; they are kept on purpose because source is part
+of the key.
 
 What I would add at 1B: keyset pagination because a large OFFSET still computes
 the skipped rows (§7.6); BRIN on the time column — small, block-range summaries,
-lossy so rows are rechecked (§71.1); a separate read copy, columnar for scans
+lossy so rows are rechecked (§65.5); a separate read copy, columnar for scans
 and a row store only for point updates; and plan checks on the pruned query
 only.
 
-What would break first: too many partitions (plan time and memory), a hot
-partition, a filter column that is not in the partition path, and OFFSET
-pagination.
+
 
 ## Slide 8 — Bottlenecks and trade-offs (1:50)
 
@@ -255,8 +254,7 @@ taxonomy — success, partial, rate_limited, failed, provider_unavailable,
 runtime_network_blocked, empty, mapping_missing, not_attempted — plus a network
 smoke check before blaming a provider.
 
-Now the correction I made to my own reading, because it is the point of the
-slide. Three live news acquisitions gave 3,049, 3,049 and 2,810 canonical rows.
+Now a correction I made to my own reading. Three live news acquisitions gave 3,049, 3,049 and 2,810 canonical rows.
 The difference is one transient IDX per-security failure: IDX went from 1,355 to
 1,116 rows, minus 239, classified `PROVIDER_UNAVAILABLE` and surfaced as
 `FAIL_PROVIDER_ACQUISITION_VARIABLE`. The canonicaliser did not drift: replaying
@@ -272,12 +270,13 @@ reporting. A crawler that reports 2,810 without the failure record has hidden a
 
 Pace locally, coordinate globally, state the loss window.
 
-Implemented: client pacing at 180 requests per minute, 0.45 s minimum interval,
-jitter; retries only on 429, 5xx and timeouts with exponential backoff from a
-2 s base; the wait value in an error message is honoured; and `rate_limited` is
-a distinct status from `failed`.
+Implemented: the Vietnam downloader paces requests at no more than 180 per minute,
+at least 0.45 s apart, with jitter, retries rate-limit, timeout and connection
+errors with exponential backoff, and honours a wait value in the error message.
+The ASEAN crawler retries 429, 5xx and network errors with exponential backoff
+from a 2 s base.
 
-The lesson I learned the hard way: a local limiter is not a limit. A
+A local limiter is not a limit. A
 process-local rate limiter is bypassed by a second collector, so VNFinLake moved
 the reservation into DynamoDB with a `next_at` condition and 10.1 s per source,
 so a cold start cannot reset it. Leases and fences: an expired owner can never
@@ -331,13 +330,13 @@ was the correct output.
 Duplicates are auditable; syndication is not corroboration; a ticker is not an
 identity.
 
-Implemented: a deterministic identity — `news_id` from security, source, URL,
-publication time and headline, with normalised URL and headline, and the rule
-written into the audit row. Removal is counted: 2,825 raw to 2,810 canonical,
+Implemented: a deterministic identity — `news_id` is a hash of provider, URL,
+first-seen time and headline, lower-cased with whitespace collapsed, and the
+deduplication rule is written into the audit row. Removal is counted: 2,825 raw to 2,810 canonical,
 15 duplicate IDs/URLs removed, 1,019 duplicate-headline flags kept for review.
-Different source is not a duplicate: the lakehouse key contains source, 5,505,989
-symbol-time keys hold two provider rows, VN 1-minute accounts for 4,352,334
-keys × 2, and there are 0 duplicates under the full key. The syndication test
+Different source is not a duplicate: the lakehouse key contains source,
+5,504,966 market–symbol–time keys hold rows from more than one provider, 4,352,334
+of them VN 1-minute bars, and there are 0 duplicates under the full key. The syndication test
 marks same domain, same wire, same author or headline similarity at or above
 0.92 as `SAME_ORIGIN` or `LIKELY_SYNDICATED`, never `INDEPENDENT`. Result: 0 of
 40 frozen events recovered as validated from public archives, because no pair
@@ -347,7 +346,7 @@ not promoted.
 Entity resolution refuses when unproven: PIT entity candidates stay
 `UNRESOLVED`, 0 promoted, when only ticker and exchange exist, because an alias
 needs provenance and a validity window. The collision is real — SCC is Semirara
-on PSEi at 23.90 and Siam Cement on SET50 at 388.00, with different prices on 1,023 shared dates.
+on PSEi and Siam Cement on SET50, with different closes on all 1,023 shared dates.
 At scale: blocking keys plus an alias table with valid_from, valid_to and a
 provenance hash, auto-resolving only on an exact proven alias, everything else
 to a review queue with a decision code.
@@ -375,11 +374,11 @@ authentication required, licence unverified.
 Recovery, by bytes you can prove: content-addressed raw, key from the content
 hash; SHA-256 of the body and the stored gzip kept as object metadata;
 conditional PUT; readback HEAD compares size and both hashes before
-acknowledgement. Resume by evidence: a crawl skips a symbol only when the
-normalised file already covers the window, and failed attempts are recorded per
-provider. Deterministic replay: frozen snapshot, zero network calls, 2,810 rows,
-identical core SHA-256. Failed runs are kept, never deleted to make a rerun look
-clean.
+acknowledgement. Resume by evidence: a crawl skips a symbol that already has a normalised file
+with full or partial coverage, and failed attempts are recorded per provider. The
+limit of that rule is that a partial file is not fetched again without an
+overwrite. Deterministic replay: frozen snapshot, zero network calls, 2,810 rows,
+identical core SHA-256.
 
 Authority used: RFC 9309 says robots rules are not a form of access
 authorization — permission still comes from the source's terms and a written
@@ -387,7 +386,7 @@ rights record.
 
 ## Slide 14 — Close (1:30)
 
-Six rules I would ship, each backed by a system above: keep raw bytes immutable
+Six design rules, each backed by a system above: keep raw bytes immutable
 and hashed before any transform; one key of tenant or market, entity, time and
 source, with the SCC collision to prove why; partition by time, prune by path,
 one file per partition, as in 403 of 403; corrections append and publish by
@@ -401,12 +400,13 @@ quota; a deduplicator that deletes the evidence of what it removed; or a global
 "latest" flag every reader must remember to filter.
 
 Sources and disclosure: the six own systems were read-only; PostgreSQL §5.13,
-§7.6, §11.3, §24.1, §71.1, SQL Server partitioning and columnstore guidance,
-Spark Parquet, Iceberg, S3, DynamoDB, RFC 9309 and RFC 6585 are the external
-anchors. OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation,
+§7.6, §11.3, §11.9, §24.1, §65.5, SQL Server partitioning and columnstore
+guidance, Spark Parquet, Iceberg, S3, DynamoDB, RFC 9309 and RFC 6585 are the
+external references. OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation,
 documentation and drafting this deck, and Anthropic Claude Code assisted with
-the final audit, editing and layout. I directed the research, analysis and
-interpretation, checked the work and take full responsibility. A verification script re-read 58 headline numbers from the
+the consistency audit, fact checks against the source artifacts, language
+revision and layout. I directed the research, analysis and interpretation,
+checked the work and take full responsibility. A verification script re-read 58 headline numbers from the
 named artifacts — 58 checks, all passing. Other figures were checked by reading
 their source file.
 
