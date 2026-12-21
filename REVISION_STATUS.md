@@ -1,5 +1,5 @@
-# Presentation language revision (draft)
+# Presentation language revision
 
-The content specification and Vietnamese speaking notes emphasize completed systems, actual results and known limitations. Both questions from the candidate brief remain. The presentation sources and generated PDF/PPTX need regeneration from the updated content specification; the existing artifacts are unchanged on this branch until the rebuild.
+Rebuilt the Vietnamese Beamer PDF and editable PowerPoint from the updated content specification. GitHub Actions run 50760696385 passed: both files contain 14 slides and all PowerPoint slides have embedded notes. Both artifacts and the generated LaTeX source were committed on this branch.
 
-Before merging, run `uv run --no-project --with python-pptx==1.0.2 python source/build_slides.py`, verify all 14 slides and embedded notes, check references and the final Part 1 baseline hashes, rehearse timing, then remove this status file. No build or visual inspection has been performed yet.
+Pending before merging: full visual review of rendered slides and PowerPoint, rehearsal timing, reference checks, and reconciliation with the updated Part 1 baseline hashes. The previous submission tags and main are unchanged.
