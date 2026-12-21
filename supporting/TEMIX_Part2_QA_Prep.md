@@ -2,11 +2,12 @@
 
 Companion to `TEMIX_Part2_Slides.pdf` / `.pptx` (14 slides). Every number cited
 here also appears on a slide and is checked by the claim-check script in the working repository (not shipped here)
-(58/58 pass). Q&A is ~20 minutes; expect depth on Q1 mechanics, the boundary of
+(73/73 pass). Q&A is ~20 minutes; expect depth on Q1 mechanics, the boundary of
 what was actually built, and honest limits on crawling.
 
-Label vocabulary used throughout: IMPL (code read), DEMO (run log/hash/test),
-LIMIT (breaks at scale), SCALE (proposed), ASSUME (untested).
+Label vocabulary used on the slides: IMPL (code exists), TEST (tested, with
+results), RUN (executed on real data or infrastructure), LIMIT (current
+limitation), NEXT (not done).
 
 ---
 
@@ -17,7 +18,7 @@ No. Say it plainly and give the boundary: largest stored table 11,802,020 rows
 (VSEF lakehouse); largest single file handled 19,913,544 rows / 166 MB through a
 SQLite exact-key ledger, not a 1B-row database; no sharding, no multi-node
 Spark, no cross-region replication, no engine-vs-engine benchmark. Everything
-labelled SCALE or ASSUME on the slides is design work, not measurement.
+labelled NEXT on the slides is design work, not measurement.
 
 **"Then why should I believe your 1B design?"**
 Because each of the six decision points is anchored in a failure I actually
@@ -78,8 +79,7 @@ reader, reclaims space only at purge, and TTL is asynchronous.
 
 **And a subject-erasure request?**
 That is not a query — it needs an entity index across raw, curated and backup
-copies, and a retention decision per copy. I have not implemented it; I label it
-SCALE.
+copies, and a retention decision per copy. I have not implemented it; it is marked NEXT.
 
 **Partition granularity — how many partitions?**
 PostgreSQL warns that planning time and per-session memory grow when many
@@ -106,13 +106,15 @@ Too many partitions (plan time, memory), a hot partition (one tenant, one date),
 a filter column outside the partition path, and OFFSET pagination on a billion
 rows.
 
-**Why did you put the venue in the key?**
-Because the ticker alone is not unique: `SCC` is Semirara on PSEi and Siam Cement
-on SET50. On 5 January 2022 they closed at 23.90 and 388.00, and across 1,023
-shared dates the closes never agree. With
-`(market, symbol, timeframe, datetime, source)` the lakehouse has 0 duplicates,
-and 5,504,966 market–symbol–time keys deliberately hold rows from more than one
-provider because source is part of the key.
+**Is the venue in your keys?**
+In MarketLab yes: `Stock` is unique on (MarketId, Ticker). In the lakehouse,
+**no**: `LOGICAL_KEY_COLUMNS = (symbol, timeframe, datetime, source)`; `market`
+is only a partition column. The current table has 0 duplicate groups on that key,
+and `SCC` (Semirara on PSE, Siam Cement on SET) survives in both markets only
+because the two series come from different sources. A shared source would drop
+one silently. That is a latent defect I found in review; the fix is to add
+`market` to the logical key and add a collision test. It is not fixed yet. In the
+five-market slice, omitting the venue collides 1,023 symbol-date pairs.
 
 ---
 
@@ -196,13 +198,33 @@ the restore drill (2,563 objects, 214 MB, 52.6 s) was isolated and single-region
 
 ---
 
+## 3b. Questions about your own role
+
+**Were these team projects?**
+MarketLab (database course) and VNFinLake (cloud course) are course projects. The
+commit history of the two repositories is under my accounts; MarketLab's handoff
+document describes a four-role team without naming individuals. Say exactly
+which parts you did yourself before the interview, and keep to that.
+
+**Is VNFinLake still running?**
+No. It ran on AWS and its resources were deleted on 2026-12-07. The latency
+figure comes from one live afternoon session (2026-12-02); there is no long-run
+reliability record and no SLA.
+
+**How much did AI write?**
+Codex and Hermes assisted with code and documentation; Claude Code with review,
+fact checking, rewriting, the script, translation and layout. Be ready to walk
+through any file cited on a slide without assistance.
+
+---
+
 ## 4. Architecture and trade-off questions
 
 **Why not one big relational table and be done?**
 Because the workload has two shapes: point mutation and billion-row scans. One
 row store pays for scans; one columnar store pays for single-row updates. Hence
 one primary store plus a columnar read copy, with identical key and partition
-order. That is a proposal (SCALE) informed by what I already run — MarketLab's
+order. That part is not built (NEXT); it is informed by what I have run — MarketLab's
 covering indexes and VSEF's columnar partitions — not a benchmark.
 
 **Row store vs columnar — in one sentence each.**
@@ -231,7 +253,7 @@ timeout.
 
 **What are the five numbers you would measure first?**
 Bulk-load rate, point-lookup P95, range-scan elapsed, one-partition rewrite time,
-erase-by-entity time. None is measured at 1B — all ASSUME. They decide the
+erase-by-entity time. None is measured at 1B yet — all NEXT. They decide the
 design more than any vendor claim.
 
 ---
@@ -242,20 +264,21 @@ design more than any vendor claim.
 A claim-check script in the working repository (not shipped here) re-reads the named artifact for every headline
 number (lakehouse Parquet metadata, ingestion-run log, validation report,
 latency report, SQL schema files, backfill job record, news manifest, crawl
-report, H5 receipts, ICUE verification JSON). 58/58 pass; exit code 0.
+report, H5 receipts, ICUE verification JSON). 73/73 pass; exit code 0.
 
 **Did this work touch Part 1?**
 The Part 1 documents were revised in a final editing pass (academic layout, language, AI declaration, and one misquoted calibration pair, now 0.86 predicted vs 0.74 observed); no validated result or model changed. Part 1 `submission/pqos_predictions.csv` is byte-identical to the locked SHA-256. The baseline in `evidence/part1_baseline_sha256.txt` pins the current eight Part 1 files; all eight verify `OK`. Source repositories were opened read-only.
 
 **What did the AI do?**
-OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation, debugging, refactoring, documentation and drafting the slides. Anthropic Claude Code assisted with the consistency audit, fact checks against the source artifacts, rewriting and language revision, translation of the slides and speaker notes into Vietnamese, and layout. The author directed the problem formulation, methods, analysis and conclusions, reviewed and tested the AI-assisted work, and takes full responsibility for it. Hermes Agent read the cited evidence repositories read-only. A claim-check script in the working repository (not shipped here) re-read 58 headline numbers from their artifacts (58/58 pass); the remaining figures were checked by reading the named source file. Disclosed on slide 14.
+OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation, debugging, refactoring, documentation and drafting the slides. Anthropic Claude Code assisted with the consistency audit, fact checks against the source artifacts, rewriting and language revision, translation of the slides and speaker notes into Vietnamese, and layout. The author directed the problem formulation, methods, analysis and conclusions, reviewed and tested the AI-assisted work, and takes full responsibility for it. Hermes Agent read the cited evidence repositories read-only. A claim-check script in the working repository (not shipped here) re-read 73 headline claims from their artifacts (73/73 pass); the remaining figures were checked by reading the named source file. Disclosed on slide 14.
 
 ---
 
 ## 6. If pushed on gaps — say these, do not improvise
 
 - No billion-row measurement of any kind. No engine-vs-engine benchmark.
-- No sharding, no multi-node Spark, no cross-region replication, no PITR drill.
+- No sharding, no multi-node Spark, no cross-region replication; the PITR and
+  restore drills were isolated, same-region tests.
 - No index / vacuum / compaction cost measured at any scale.
 - No robots.txt parser; compliance was procedural and recorded, not automated.
 - Canonical URL cleaning is whitespace and case only — no tracking-parameter

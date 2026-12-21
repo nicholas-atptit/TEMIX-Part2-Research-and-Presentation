@@ -38,7 +38,7 @@
 \newenvironment{tight}{%
   \setlength{\leftmargini}{3.6mm}%
   \begin{itemize}\setlength{\itemsep}{3pt}\setlength{\parskip}{0pt}\raggedright}{\end{itemize}}
-\newcommand{\claim}[1]{{\scriptsize\color{muted}[#1]}}
+\newcommand{\claim}[1]{\leavevmode{\scriptsize\color{muted}[#1]}}
 \hypersetup{pdftitle={TEMIX Part 2 - Bài trình bày nghiên cứu},pdfauthor={Lương Minh Quân}}
 \begin{document}
 
@@ -47,372 +47,366 @@
 \begin{frame}[t]
 \vspace{7mm}
 {\Large\bfseries\color{navy}Bảng một tỷ dòng và thu thập dữ liệu web\par}\vspace{1.5mm}
-{\small Lựa chọn thiết kế, dựa trên bằng chứng từ các hệ thống tôi đã xây dựng và đo đạc\par}\vspace{1mm}
+{\small Kinh nghiệm Data Engineering: hệ thống em đã xây dựng, kiểm thử và vận hành\par}\vspace{1mm}
 {\footnotesize\color{muted}Lương Minh Quân · 21/12/2026\par}\vspace{2mm}
 {\color{navy}\hrule height 0.5pt}\vspace{3mm}
 {\footnotesize \textbf{Câu hỏi 1.} Một bảng có 1 tỷ bản ghi. Insert, update, delete và query thế nào, và điều gì sẽ nghẽn?\par}\vspace{0.8mm}
-{\footnotesize\itshape Trả lời ngắn: Phân vùng theo thời gian, append thay vì sửa, drop partition thay vì xoá dòng, và đo trước khi chọn engine.\par}\vspace{2.5mm}
+{\footnotesize\itshape Trả lời ngắn: Partition theo thời gian, nạp idempotent, append bản sửa, drop partition, và đo trước khi chọn engine.\par}\vspace{2.5mm}
 {\footnotesize \textbf{Câu hỏi 2.} Crawl và scrape dữ liệu khó ở đâu, và giải quyết thế nào?\par}\vspace{0.8mm}
-{\footnotesize\itshape Trả lời ngắn: Phân loại mọi lỗi, điều phối tốc độ request tập trung, giữ raw data, và dừng khi bị từ chối truy cập.\par}\vspace{2.5mm}
-{\scriptsize\textbf{Giả định tải cho Câu hỏi 1.} Bảng fact chủ yếu append, 10⁹ dòng, mỗi dòng 100–300 B (thô 100–300 GB), khoá gồm market, entity, event time và source; đọc theo entity và thời gian; insert theo lô hằng ngày, exactly-once; hiếm khi sửa và xoá; một kho chính kèm một read copy dạng cột.\par}
-\vfill{\scriptsize\color{muted}Nhãn: \claim{IMPL} đã có code\quad \claim{DEMO} đã chạy chứng minh\quad \claim{LIMIT} hỏng khi mở rộng\quad \claim{SCALE} đề xuất cho 1B\quad \claim{ASSUME} chưa kiểm chứng\par}
+{\footnotesize\itshape Trả lời ngắn: Phân loại mọi lỗi, điều phối rate limit tập trung, giữ raw data, và dừng khi bị từ chối truy cập.\par}\vspace{2.5mm}
+{\scriptsize\textbf{Phạm vi bằng chứng.} Em đã làm việc ở mức hàng chục triệu dòng trên một máy và một đồ án AWS. Phần 1 tỷ dòng là thiết kế dựa trên kinh nghiệm đó: bảng fact chủ yếu append, 100–300 B mỗi dòng, đọc theo entity và thời gian.\par}
+\vfill{\scriptsize\color{muted}Nhãn: \claim{IMPL} đã có code\quad \claim{TEST} đã kiểm thử\quad \claim{RUN} đã chạy trên dữ liệu hoặc hạ tầng thật\quad \claim{LIMIT} giới hạn\quad \claim{NEXT} chưa làm\par}
 \vspace{1mm}
 \end{frame}
 
 % ---- slide 2
-\section{Bằng chứng}
+\section{Tổng quan}
 \begin{frame}[t]
-\frametitle{Cơ sở bằng chứng: sáu hệ thống, chưa hệ thống nào đạt 1 tỷ dòng}
+\frametitle{Những hệ thống em đã xây dựng và kiểm chứng}
 \vspace{1mm}
 {\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.180\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.390\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.430\linewidth-2\tabcolsep\relax}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.240\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.370\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.390\linewidth-2\tabcolsep\relax}@{}}
 \toprule
-\textbf{Hệ thống} & \textbf{Tôi đã xây dựng} & \textbf{Đã đo được} \\
+\textbf{Hệ thống} & \textbf{Nội dung đã làm} & \textbf{Kết quả thực thi} \\
 \midrule
-VSEF lakehouse & Data lake thị trường trên Spark/Parquet, có point-in-time membership & 11.8M dòng trong 403 file; dựng lại 12.1M dòng trong 121 s \\
-VSEF decay ledger & Ledger SQLite khoá chính xác, upsert theo composite key & Đối chiếu chéo 19.9M dòng; 91/91 kiểm tra đạt \\
-VNFinLake & Data lake AWS S3, lease và pointer trên DynamoDB, collector trực tiếp & Provider-to-S3 P95 5.75 s (36,586 sự kiện); 12 writer, 1 thắng ở 10/10 vòng \\
-MarketLab VN30 & SQL Server 2025: 13 bảng, guard trigger, stored procedure & 27,317 dòng chèn, 780 không đổi, 0 xung đột trong 208 s \\
-Pipeline tin tức & 8 provider adapter, canonical schema, replay & 2,825 bản ghi thô còn 2,810 canonical; 2 provider trả HTTP 403 \\
-Cổng H5 và ICUE & Kiểm tra khả năng tái lập đã khoá & 33 test đạt; quét 21.1M dòng, 0 vi phạm \\
+VSEF lakehouse (nghiên cứu) & Pipeline OHLCV 5 thị trường trên Spark/Parquet & \claim{RUN} 11.8M dòng, 253 mã; dựng lại 12.1M dòng trong 121 s \\
+VNFinLake (đồ án Cloud) & Data lake trên AWS: S3, DynamoDB, Step Functions, collector & \claim{RUN} P95 5.75 s tới S3; đã gỡ tài nguyên ngày 07/12/2026 \\
+MarketLab VN30 (đồ án CSDL) & SQL Server 2025: 13 bảng, trigger, stored procedure & \claim{RUN} 28,097 dòng giá, 0 xung đột, 208 s \\
+Pipeline tin tức & 8 provider adapter, canonical schema, replay & \claim{RUN} 2,825 thô còn 2,810; replay đúng hash \\
+Decay ledger & Ledger SQLite khoá chính xác, upsert theo composite key & \claim{TEST} 19.9M dòng; 91/91 kiểm tra đạt \\
+H5 và ICUE & Cổng tái lập và kiểm tra leakage & \claim{TEST} 33 test; 21.1M dòng, 0 vi phạm \\
 \bottomrule\end{tabular}\par}\vspace{2mm}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Bảng lớn nhất: 11.8M dòng; file lớn nhất: 19.9M dòng. Mọi điều về 1 tỷ dòng là đề xuất thiết kế.\par}
-\vspace{1.2mm}{\tiny\color{muted}Nguồn của mọi số liệu: \texttt{evidence/PART2\_EVIDENCE\_BASE\_EN.md}. Các hệ thống chỉ được đọc.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Bảng lớn nhất 11.8M dòng, file lớn nhất 19.9M dòng; chưa chạy 1 tỷ dòng, chưa có SLA production.\par}
+\vspace{1.2mm}{\tiny\color{muted}Nguồn số liệu: \texttt{evidence/PART2\_EVIDENCE\_BASE\_EN.md}.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 3
 \section{Câu hỏi 1}
 \begin{frame}[t]
-\frametitle{Kiến trúc: partition bất biến và control plane nhỏ}
-\vspace{1mm}
-\begin{tikzpicture}[font=\scriptsize,>=Stealth]
-\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm] (b0) {\textbf{Nguồn dữ liệu}\\[1pt]Sàn giao dịch, công bố thông tin, trang lưu trữ, file};
-\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm,right=4.6mm of b0] (b1) {\textbf{Staged batch}\\[1pt]Parquet sắp theo khoá; batch ID là content hash};
-\draw[->,line width=0.5pt] (b0) -- (b1);
-\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm,right=4.6mm of b1] (b2) {\textbf{Partition bất biến}\\[1pt]Thời gian × tenant, dạng cột; chỉ append, không sửa};
-\draw[->,line width=0.5pt] (b1) -- (b2);
-\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm,right=4.6mm of b2] (b3) {\textbf{Read copy}\\[1pt]Quét có pruning; covering index cho point lookup};
-\draw[->,line width=0.5pt] (b2) -- (b3);
-\end{tikzpicture}\par\vspace{1.5mm}
-{\scriptsize\textbf{Control plane (phần duy nhất thay đổi được):} lease và fence, version pointer, idempotency key, rate limit. Trong VNFinLake, một transaction DynamoDB kiểm tra lease, fence, thời hạn và pointer.\par}\vspace{1mm}
-{\footnotesize\begin{tight}
-\item \claim{IMPL} Staged batch, conditional write, đổi pointer có fencing, Parquet phân vùng, covering index.
-\item \claim{SCALE} Phân vùng theo thời gian ở mức 1B, read copy dạng cột, drop partition, keyset pagination.
-\item \claim{ASSUME} Chưa đo chi phí index, planning time, tần suất compaction và chi phí tiền ở mức 1B.
-\end{tight}}
-\vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Thiết kế được quyết định bởi việc sửa dữ liệu, metadata của partition và cách chọn khoá.\par}
-\vspace{1.2mm}{\tiny\color{muted}Spark Parquet partition discovery; Apache Iceberg; PostgreSQL §5.13; DynamoDB \texttt{TransactWriteItems}.\par}\vspace{0.3mm}
-\end{frame}
-
-% ---- slide 4
-\begin{frame}[t]
-\frametitle{Insert: stage, sắp xếp, ghi một lần, retry an toàn}
-\vspace{1mm}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.490\linewidth}
-{\small\bfseries Đã xây dựng}\par\vspace{1mm}
-{\footnotesize\begin{tight}
-\item \claim{DEMO} Dựng lại lake: đọc 18.1M dòng, ghi 12.1M trong 121 s, 0 file lỗi.
-\item \claim{IMPL} Stage ra Parquet; loại dòng lỗi trước khi ghi vào bảng.
-\item \claim{DEMO} Batch ID sinh từ content hash, nên upload lại không làm thay đổi gì.
-\item \claim{DEMO} SQL backfill: bỏ qua 780 dòng không đổi, 0 xung đột.
-\item \claim{LIMIT} Upsert không lọc sẽ ghi lại toàn bộ bảng.
-\end{tight}}
-\end{column}
-\begin{column}{0.490\linewidth}
-{\small\bfseries Ở mức 1 tỷ dòng}\par\vspace{1mm}
-{\footnotesize\begin{tight}
-\item \claim{SCALE} Sắp theo tenant, thời gian, entity; nạp từng partition.
-\item \claim{SCALE} Dùng bulk load (COPY, bulk insert), không insert từng dòng.
-\item \claim{SCALE} Tạo secondary index sau khi nạp xong.
-\item \claim{ASSUME} Chưa biết tốc độ nạp ở 1B: 121 s là dựng lại trên một máy, không phải benchmark.
-\end{tight}}
-\end{column}
-\end{columns}
-\vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Trade-off: giữ index khi nạp (mỗi insert phải trả giá) hay tạo sau (đọc phải chờ).\par}
-\vspace{1.2mm}{\tiny\color{muted}\texttt{spark\_ingest.py}; VNFinLake \texttt{live/archive.py}; báo cáo backfill MarketLab; log nạp lakehouse.\par}\vspace{0.3mm}
-\end{frame}
-
-% ---- slide 5
-\begin{frame}[t]
-\frametitle{Update: append bản sửa, rồi chuyển pointer}
-\vspace{1mm}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.490\linewidth}
-{\small\bfseries Đã xây dựng}\par\vspace{1mm}
-{\footnotesize\begin{tight}
-\item \claim{IMPL} Lịch sử membership theo khoảng hiệu lực (SCD-2): mỗi bản sửa là một khoảng mới.
-\item \claim{DEMO} Đổi pointer nguyên tử: 10 vòng × 12 writer, mỗi vòng một writer thắng; writer cũ bị từ chối.
-\item \claim{IMPL} Bản ghi write-once: giá trị mâu thuẫn sẽ báo lỗi.
-\item \claim{LIMIT} Publish của lake xoá rồi đổi tên: không nguyên tử, có khoảng hở khi crash.
-\end{tight}}
-\end{column}
-\begin{column}{0.490\linewidth}
-{\small\bfseries Hai cách ở mức 1 tỷ dòng}\par\vspace{1mm}
-{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.450\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.550\linewidth-2\tabcolsep\relax}@{}}
-\toprule
-\textbf{Cách làm} & \textbf{Chi phí} \\
-\midrule
-Append delta file, compact, đổi pointer & Ghi rẻ; phải lập lịch và giám sát compaction \\
-MERGE trong một partition & Ghi lại các file bị ảnh hưởng; row store tích tụ vacuum debt \\
-\bottomrule\end{tabular}\par}\vspace{2mm}
-\end{column}
-\end{columns}
-\vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Sửa hiếm, cần audit: append và đổi pointer. Sửa từng dòng thường xuyên: row store.\par}
-\vspace{1.2mm}{\tiny\color{muted}PostgreSQL \texttt{MERGE} và §24.1; Apache Iceberg MERGE; VNFinLake \texttt{pipeline/state.py}, \texttt{pipeline/ledger.py}.\par}\vspace{0.3mm}
-\end{frame}
-
-% ---- slide 6
-\begin{frame}[t]
-\frametitle{Delete: drop partition thay vì xoá từng dòng}
-\vspace{1mm}
-{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.280\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.400\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}@{}}
-\toprule
-\textbf{Cơ chế} & \textbf{Tốc độ và chi phí} & \textbf{Rủi ro chính} \\
-\midrule
-DROP hoặc DETACH partition & Nhanh hơn nhiều so với bulk DELETE; không cần vacuum & Mất dữ liệu nếu sai biên \\
-Bulk DELETE & Ghi log cho từng dòng; để lại dead tuple & Vacuum debt; lan sang mọi bản sao \\
-Soft delete với TTL & Ghi rẻ; chỉ giải phóng khi purge & Mọi truy vấn đọc phải lọc \\
-\bottomrule\end{tabular}\par}\vspace{2mm}
-{\footnotesize\begin{tight}
-\item \claim{LIMIT} Chưa hệ thống nào của tôi drop partition hay bulk delete: đây là thiết kế, không phải kết quả.
-\item \claim{SCALE} Bắt đầu với 12–36 partition thời gian kèm tenant; quá nhiều partition làm planning chậm.
-\item \claim{SCALE} Xoá theo entity cần entity index trên cả bản raw, curated và backup.
-\end{tight}}
-\vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Retention rẻ khi trùng với khoá phân vùng; xoá theo entity là một bài toán riêng.\par}
-\vspace{1.2mm}{\tiny\color{muted}PostgreSQL §5.13 và §24.1; SQL Server partitioned tables và aligned indexes.\par}\vspace{0.3mm}
-\end{frame}
-
-% ---- slide 7
-\begin{frame}[t]
-\frametitle{Query: prune partition và giữ sàn giao dịch trong khoá}
-\vspace{1mm}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.490\linewidth}
-{\small\bfseries Đã xây dựng}\par\vspace{1mm}
-{\footnotesize\begin{tight}
-\item \claim{IMPL} Partition pruning: truy vấn theo market, timeframe, symbol đọc 1 trong 403 file.
-\item \claim{IMPL} Covering index với cột \texttt{INCLUDE} trên SQL Server.
-\item \claim{DEMO} Lưu dạng cột: 11.8M dòng trong 177 MiB.
-\item \claim{DEMO} Không trùng theo (market, symbol, timeframe, time, source).
-\end{tight}}
-\end{column}
-\begin{column}{0.490\linewidth}
-{\small\bfseries Ở mức 1 tỷ dòng}\par\vspace{1mm}
-{\footnotesize\begin{tight}
-\item \claim{SCALE} Keyset pagination thay cho \texttt{OFFSET} lớn.
-\item \claim{SCALE} BRIN index theo thời gian để bỏ qua block range.
-\item \claim{SCALE} Bản sao dạng cột cho scan; row store cho point update.
-\item \claim{ASSUME} Hỏng trước: quá nhiều partition, hot partition, bộ lọc ngoài partition path.
-\end{tight}}
-\end{column}
-\end{columns}
-\vspace{3mm}{\footnotesize\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{0pt}\[ \frac{177\ \text{MiB}}{11{,}802{,}020\ \text{dòng}} \approx 15.7\ \text{byte/dòng (đã nén)}\qquad (\text{giả định dữ liệu thô: } 100\text{--}300) \]}
-\vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Nếu khoá thiếu sàn giao dịch, 1,023 ngày sẽ trộn hai công ty cùng mã SCC.\par}
-\vspace{1.2mm}{\tiny\color{muted}PostgreSQL §11.3, §11.9, §7.6, §65.5; Spark Parquet; lakehouse \texttt{ohlcv\_current}.\par}\vspace{0.3mm}
-\end{frame}
-
-% ---- slide 8
-\begin{frame}[t]
-\frametitle{Bottleneck, trade-off và những gì chưa đo}
+\frametitle{Thiết kế CSDL: khoá và ràng buộc nằm trong database}
 \vspace{1mm}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.200\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.420\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.380\linewidth-2\tabcolsep\relax}@{}}
 \toprule
-\textbf{Thao tác} & \textbf{Điểm nghẽn đầu tiên} & \textbf{Trade-off} \\
+\textbf{Bảng (MarketLab)} & \textbf{Khoá và ràng buộc} & \textbf{Quyết định kỹ thuật} \\
 \midrule
-Bulk insert & Index write amplification, WAL, statistics & Index ngay hay dựng lại sau \\
-Point read & Hot partition, random I/O, cache miss & Row store hay columnar \\
-Range scan & Full scan, planning time, bộ nhớ & Quét nhanh hay sửa dòng rẻ \\
-Sửa một dòng & Page split, bloat, index churn & Sửa tại chỗ hay append rồi compact \\
-Bulk delete & WAL, vacuum, replica, cửa sổ backup & Drop partition, DELETE hay TTL \\
-Xoá theo entity & Không có entity index trên mọi bản sao & Lưu giữ hay tuân thủ \\
+\texttt{DailyPrice} & PK (DatasetId, StockId, TradeDate); FK tới \texttt{TradingDay}; CHECK OHLC & Index (DatasetId, TradeDate, StockId) \texttt{INCLUDE} Close, Volume \\
+\texttt{IndexMembership} & PK (IndexId, StockId, ValidFrom); trigger chống chồng khoảng & Lịch sử thành viên theo khoảng hiệu lực \\
+\texttt{Stock} & UNIQUE (MarketId, Ticker) & Ticker không duy nhất toàn cục \\
+\texttt{Prediction} & PK (RunId, StockId, OriginDate); FK tới \texttt{ForecastOrigin} & Migration tách \texttt{TargetDate} để đạt 3NF, từ chối nếu dữ liệu mơ hồ \\
 \bottomrule\end{tabular}\par}\vspace{2mm}
-\vspace{2mm}{\footnotesize \textbf{Cần đo trước} (chưa đo ở mức 1B): tốc độ bulk load, P95 của point lookup, thời gian range scan, thời gian ghi lại một partition, thời gian xoá một entity.\par}
+{\footnotesize\begin{tight}
+\item \claim{IMPL} 13 bảng, 10 guard trigger, 4 secondary index, 4 stored procedure.
+\item \claim{TEST} 44 ca SQL và 16 truy vấn nghiệp vụ đạt; hash 13 bảng không đổi trước và sau.
+\end{tight}}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Cluster tăng thông lượng scan, đổi lại point lookup và cập nhật nhiều entity tốn kém hơn.\par}
-\vspace{1.2mm}{\tiny\color{muted}Kịch bản: chủ yếu append, đọc theo entity và thời gian, hiếm khi sửa, thỉnh thoảng xoá.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Tính đúng đắn được ép ở tầng database, không phụ thuộc vào việc ứng dụng nhớ kiểm tra.\par}
+\vspace{1.2mm}{\tiny\color{muted}MarketLab \texttt{sql/01}, \texttt{02}, \texttt{06}; biên bản kiểm thử sản phẩm. Đồ án môn Hệ quản trị CSDL.\par}\vspace{0.3mm}
+\end{frame}
+
+% ---- slide 4
+\begin{frame}[t]
+\frametitle{Pipeline lakehouse: validate, dedupe, ghi phân vùng, đổi bảng}
+\vspace{1mm}
+\begin{tikzpicture}[font=\scriptsize,>=Stealth]
+\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm] (b0) {\textbf{Nguồn}\\[1pt]File local, Yahoo, vnstock, PSE; 1,429 file được quét};
+\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm,right=4.6mm of b0] (b1) {\textbf{Validate}\\[1pt]Spark: loại OHLCV sai; dedupe theo khoá logic};
+\draw[->,line width=0.5pt] (b0) -- (b1);
+\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm,right=4.6mm of b1] (b2) {\textbf{Ghi phân vùng}\\[1pt]Parquet theo market / timeframe / symbol};
+\draw[->,line width=0.5pt] (b1) -- (b2);
+\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm,right=4.6mm of b2] (b3) {\textbf{Publish}\\[1pt]Đổi thư mục bảng; manifest cho từng file};
+\draw[->,line width=0.5pt] (b2) -- (b3);
+\end{tikzpicture}\par\vspace{1.5mm}
+{\scriptsize\textbf{Lần chạy gần nhất:} 556 file thành công, 873 bỏ qua, 0 lỗi; đọc 18,122,374 dòng, chuẩn hoá 12,100,363 dòng trong 121 s.\par}\vspace{1mm}
+{\footnotesize\begin{tight}
+\item \claim{RUN} Bảng hiện tại: 11,802,020 dòng, 403 file Parquet, 177 MiB, 253 mã, 5 thị trường.
+\item \claim{IMPL} Schema cố định, mỗi dòng giữ \texttt{source}, \texttt{ingestion\_run\_id}, \texttt{created\_at}, \texttt{updated\_at}.
+\item \claim{LIMIT} Publish bằng xoá rồi đổi tên thư mục: có khoảng hở nếu crash giữa chừng.
+\end{tight}}
+\vskip0pt plus 1filll
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Lưu dạng cột còn khoảng 15.7 byte/dòng; partition path giúp chỉ đọc phần cần thiết.\par}
+\vspace{1.2mm}{\tiny\color{muted}\texttt{spark\_ingest.py}, \texttt{spark\_schema.py}; bảng \texttt{ingestion\_runs}; lakehouse \texttt{ohlcv\_current}.\par}\vspace{0.3mm}
+\end{frame}
+
+% ---- slide 5
+\begin{frame}[t]
+\frametitle{Insert: idempotent, chạy lại không tạo bản trùng}
+\vspace{1mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.520\linewidth}
+{\small\bfseries Đã làm}\par\vspace{1mm}
+{\footnotesize\begin{tight}
+\item \claim{RUN} Backfill vào SQL Server: chèn 27,317, giữ nguyên 780, 0 xung đột (956 phiên × 30 mã).
+\item \claim{IMPL} Procedure khoá \texttt{UPDLOCK, HOLDLOCK}: trùng giá trị thì bỏ qua, khác giá trị thì báo lỗi.
+\item \claim{IMPL} S3: tên batch từ content hash, ghi với \texttt{IfNoneMatch="*"}, kiểm tra SHA-256.
+\item \claim{TEST} Upsert theo composite key, lô 65,536 dòng, đối chiếu 19.9M dòng.
+\end{tight}}
+\end{column}
+\begin{column}{0.450\linewidth}
+{\small\bfseries Cải tiến cho 1 tỷ dòng}\par\vspace{1mm}
+{\footnotesize\begin{tight}
+\item \claim{NEXT} Bulk load từng partition, sắp theo khoá trước khi nạp.
+\item \claim{NEXT} Tạo secondary index sau khi nạp.
+\item \claim{NEXT} Bỏ cursor theo từng mã trong procedure áp phiên.
+\item \claim{NEXT} Đo tốc độ nạp: 121 s và 208 s không phải benchmark 1B.
+\end{tight}}
+\end{column}
+\end{columns}
+\vskip0pt plus 1filll
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Quyết định chính: retry phải an toàn trước, tốc độ nạp tối ưu sau.\par}
+\vspace{1.2mm}{\tiny\color{muted}MarketLab \texttt{sql/06}, báo cáo backfill; VNFinLake \texttt{live/archive.py}; báo cáo kiểm tra ledger.\par}\vspace{0.3mm}
+\end{frame}
+
+% ---- slide 6
+\begin{frame}[t]
+\frametitle{Update và delete: append bản sửa, publish bằng pointer}
+\vspace{1mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.520\linewidth}
+{\small\bfseries Đã làm}\par\vspace{1mm}
+{\footnotesize\begin{tight}
+\item \claim{IMPL} Membership SCD-2: 2,096 sự kiện; bảng khoảng hiệu lực từ 2,010 (v5) lên 2,670 dòng (v7).
+\item \claim{IMPL} Một transaction DynamoDB kiểm tra owner, fence, thời hạn lease và generation của pointer.
+\item \claim{TEST} 10 vòng × 12 tiến trình: mỗi vòng 1 tiến trình giành lease; 0 lần ghi của chủ cũ được nhận.
+\item Phạm vi: bảng tạm cô lập, không gọi Lambda đã triển khai.
+\end{tight}}
+\end{column}
+\begin{column}{0.450\linewidth}
+{\small\bfseries Delete: chưa triển khai}\par\vspace{1mm}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.520\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.480\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Phương án cho 1B} & \textbf{Đánh đổi} \\
+\midrule
+\claim{NEXT} DROP partition & Rẻ; sai biên là mất dữ liệu \\
+\claim{NEXT} Bulk DELETE & WAL, dead tuple, vacuum \\
+\claim{NEXT} Soft delete + purge & Mọi truy vấn phải lọc \\
+\bottomrule\end{tabular}\par}\vspace{2mm}
+{\footnotesize\begin{tight}
+\item \claim{NEXT} Xoá theo entity cần entity index trên raw, curated và backup.
+\end{tight}}
+\end{column}
+\end{columns}
+\vskip0pt plus 1filll
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Sửa hiếm và cần audit thì giữ lịch sử; row store phù hợp khi sửa từng dòng thường xuyên.\par}
+\vspace{1.2mm}{\tiny\color{muted}VNFinLake \texttt{pipeline/state.py}, biên bản V5; bảng point-in-time; PostgreSQL §5.13, §24.1.\par}\vspace{0.3mm}
+\end{frame}
+
+% ---- slide 7
+\begin{frame}[t]
+\frametitle{Query: chọn khoá, index và partition theo cách đọc}
+\vspace{1mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.490\linewidth}
+{\small\bfseries Đã làm}\par\vspace{1mm}
+{\footnotesize\begin{tight}
+\item \claim{IMPL} Covering index cho truy vấn theo phiên, không phải quay lại bảng gốc.
+\item \claim{IMPL} Partition path market / timeframe / symbol để prune.
+\item \claim{TEST} 0 nhóm trùng theo (symbol, timeframe, datetime, source) trên 11.8M dòng.
+\end{tight}}
+\end{column}
+\begin{column}{0.490\linewidth}
+{\small\bfseries Vấn đề em phát hiện khi rà soát}\par\vspace{1mm}
+{\footnotesize\begin{tight}
+\item \texttt{SCC} là Semirara (PSE) và Siam Cement (SET).
+\item \claim{LIMIT} Khoá dedupe của lakehouse chưa có market; hiện hai mã này khác source nên còn đủ.
+\item \claim{NEXT} Thêm market vào khoá logic và viết test va chạm ticker.
+\end{tight}}
+\end{column}
+\end{columns}
+{\footnotesize\begin{tight}
+\item \claim{NEXT} Ở 1B: keyset pagination thay \texttt{OFFSET} lớn; BRIN theo thời gian; read copy dạng cột cho scan.
+\end{tight}}
+\vskip0pt plus 1filll
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Trên lát 5 thị trường, bỏ sàn khỏi khoá sẽ làm 1,023 cặp mã-ngày va chạm.\par}
+\vspace{1.2mm}{\tiny\color{muted}\texttt{spark\_schema.py}; MarketLab \texttt{sql/02}; PostgreSQL §11.9, §7.6, §65.5.\par}\vspace{0.3mm}
+\end{frame}
+
+% ---- slide 8
+\begin{frame}[t]
+\frametitle{Bottleneck ở 1 tỷ dòng và kế hoạch đo}
+\vspace{1mm}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.170\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.260\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.310\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.260\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Thao tác} & \textbf{Điểm nghẽn dự kiến} & \textbf{Đã có} & \textbf{\claim{NEXT} Cần đo} \\
+\midrule
+Bulk insert & Index write, WAL & 121 s cho 12.1M dòng (một máy) & Rows/s mỗi partition \\
+Point read & Hot partition, random I/O & Covering index & Latency P95 \\
+Range scan & Planning, bộ nhớ & 403 file, partition path & Thời gian theo cỡ dải \\
+Sửa dữ liệu & Bloat, ghi lại file & Append, pointer & Chi phí ghi lại 1 partition \\
+Delete & Vacuum, bản sao & Chưa làm & Thời gian xoá 1 entity \\
+\bottomrule\end{tabular}\par}\vspace{2mm}
+\vspace{2mm}{\footnotesize \textbf{Giả định tải:} bảng fact 10⁹ dòng, 100–300 B/dòng, chủ yếu append, đọc theo entity và thời gian. Thứ tự mở rộng: partition, read copy dạng cột, rồi mới sharding.\par}
+\vskip0pt plus 1filll
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Em sẽ đo năm con số này trước khi chọn engine hay đầu tư cluster.\par}
+\vspace{1.2mm}{\tiny\color{muted}Kết quả đo: lakehouse và MarketLab; phần 1 tỷ dòng là phân tích thiết kế.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 9
 \section{Câu hỏi 2}
 \begin{frame}[t]
-\frametitle{Lỗi thu thập cũng là dữ liệu và phải được phân loại}
+\frametitle{Crawl thực tế: mỗi loại lỗi cần cách xử lý riêng}
 \vspace{1mm}
 {\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.320\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.680\linewidth-2\tabcolsep\relax}@{}}
 \toprule
-\textbf{Lần thu thập thực tế} & \textbf{Kết quả} \\
+\textbf{Lần chạy} & \textbf{Kết quả thực tế} \\
 \midrule
-Crawl giá: 30 mã, 90 lần thử & 0 dòng dùng được: 49 rỗng, 30 mã không map được, 11 HTTP 404 \\
-Tin tức: 8 provider adapter & 3 adapter có dữ liệu, cho 2,810 dòng canonical; SET và Bursa trả HTTP 403 \\
-Ba lần chạy tin trực tiếp & 3,049 / 3,049 / 2,810: một lỗi IDX tạm thời làm mất 239 dòng, có gắn cờ \\
-Replay từ raw snapshot & Đúng 2,810 dòng và cùng hash, 0 lần gọi mạng \\
+Giá PSEi: 30 mã, 90 lần thử & 0 dòng dùng được: 49 rỗng, 30 không map được mã, 11 HTTP 404 \\
+Tin tức: 8 provider adapter & 3 có dữ liệu, 2,810 dòng canonical; SET và Bursa trả HTTP 403 \\
+Ba lần chạy tin trực tiếp & 3,049 / 3,049 / 2,810: lỗi IDX tạm thời mất 239 dòng, được gắn cờ \\
+Replay từ raw snapshot & Đúng 2,810 dòng, cùng hash, 0 lần gọi mạng \\
 \bottomrule\end{tabular}\par}\vspace{2mm}
 {\footnotesize\begin{tight}
-\item \claim{IMPL} Chín mã trạng thái: rỗng, rate-limited, bị chặn, không map được, không sẵn sàng là các lỗi khác nhau.
-\item \claim{IMPL} Chạy network smoke test trước khi quy lỗi cho provider.
+\item \claim{IMPL} Chín mã trạng thái: rỗng, rate-limited, bị chặn, không map được, không sẵn sàng là khác nhau.
+\item \claim{IMPL} Network smoke test trước khi quy lỗi cho provider.
+\item \claim{NEXT} Circuit breaker và hàng đợi theo host khi tăng số nguồn.
 \end{tight}}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Số đếm trực tiếp phản ánh nguồn tại thời điểm đó; phép biến đổi thì phải tái lập được.\par}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Một crawl rỗng không được báo là thành công: hệ thống phải nói rõ thiếu gì và vì sao.\par}
 \vspace{1.2mm}{\tiny\color{muted}Báo cáo crawl EOD; báo cáo provider news v1.1, manifest và capability matrix.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 10
 \begin{frame}[t]
-\frametitle{Rate limit và phục hồi: điều phối tập trung, công bố khoảng mất}
+\frametitle{VNFinLake: thu thập trực tiếp đã vận hành trên AWS}
 \vspace{1mm}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.550\linewidth}
-{\small\bfseries Đã xây dựng}\par\vspace{1mm}
+\begin{tikzpicture}[font=\scriptsize,>=Stealth]
+\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm] (b0) {\textbf{Nhà cung cấp}\\[1pt]DNSE: websocket và REST, 30 mã VN30};
+\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm,right=4.6mm of b0] (b1) {\textbf{Collector}\\[1pt]Micro-batch, journal các batch chưa xác nhận};
+\draw[->,line width=0.5pt] (b0) -- (b1);
+\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm,right=4.6mm of b1] (b2) {\textbf{S3}\\[1pt]Raw bất biến theo ngày và giờ, kiểm tra SHA-256};
+\draw[->,line width=0.5pt] (b1) -- (b2);
+\node[draw,line width=0.4pt,text width=30mm,align=left,minimum height=16mm,right=4.6mm of b2] (b3) {\textbf{Phục vụ}\\[1pt]DynamoDB giữ lease, pointer; API và dashboard};
+\draw[->,line width=0.5pt] (b2) -- (b3);
+\end{tikzpicture}\par\vspace{1.5mm}
+{\scriptsize\textbf{Phạm vi:} đồ án môn học trên AWS; tài nguyên đã được gỡ ngày 07/12/2026.\par}\vspace{1mm}
 {\footnotesize\begin{tight}
-\item \claim{IMPL} Giãn request có jitter; exponential backoff khi bị rate limit, lỗi server và lỗi mạng.
-\item \claim{DEMO} Tiến trình thứ hai vượt qua được limiter cục bộ, nên lượt gọi được giữ chỗ trong DynamoDB (10.1 s mỗi nguồn).
-\item \claim{DEMO} Thử ngắt kết nối: phục hồi sau 111 s, 0 bản trùng; chưa đo sự kiện bị mất.
-\item \claim{LIMIT} Journal nằm trên bộ nhớ tạm; 18 alarm chưa có subscriber xác nhận; restore drill trong một region.
+\item \claim{RUN} Provider → S3: P95 5.75 s trên 36,586 sự kiện (một phiên chiều, 02/12/2026).
+\item \claim{RUN} 48,620 quan sát ngày; 703,868 nến trong phiên ở sáu khung.
+\item \claim{RUN} EOD theo lịch 04/12: thành công sau 35.2 phút, 30 dòng giá mới, 1,792 bản ghi dự báo.
+\item \claim{LIMIT} Ít lần quan sát, chưa nói được độ tin cậy dài hạn; không có SLA.
 \end{tight}}
-\end{column}
-\begin{column}{0.420\linewidth}
-{\small\bfseries Khi mở rộng}\par\vspace{1mm}
-{\footnotesize\begin{tight}
-\item \claim{SCALE} Mỗi host một hàng đợi, giới hạn concurrency.
-\item \claim{SCALE} Circuit breaker khi 429 hoặc 5xx lặp lại: chạy chậm lại, không thêm worker.
-\item \claim{SCALE} Cần durable journal trước khi nói không mất dữ liệu.
-\item Không xoay vòng danh tính, key hay IP để né quota.
-\end{tight}}
-\end{column}
-\end{columns}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Rate limiter cục bộ trong một tiến trình không giới hạn được tiến trình thứ hai.\par}
-\vspace{1.2mm}{\tiny\color{muted}RFC 6585 (429, \texttt{Retry-After}); \texttt{rate\_limit.py}; báo cáo nghiệm thu và hardening của VNFinLake.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Em đã triển khai, đo và gỡ hệ thống; đây không phải dịch vụ production đang chạy.\par}
+\vspace{1.2mm}{\tiny\color{muted}VNFinLake: báo cáo độ trễ V4, nghiệm thu V5, shutdown manifest.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 11
 \begin{frame}[t]
-\frametitle{Nguồn thay đổi: một schema chung, mỗi nguồn một adapter}
+\frametitle{Rate limit và phục hồi: điều phối tập trung, nói rõ phần mất}
 \vspace{1mm}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.490\linewidth}
-{\small\bfseries Đã xây dựng}\par\vspace{1mm}
+\begin{column}{0.520\linewidth}
+{\small\bfseries Đã làm và kiểm thử}\par\vspace{1mm}
 {\footnotesize\begin{tight}
-\item \claim{IMPL} Capability matrix theo provider: độ chính xác thời gian, bộ lọc, phân trang, đăng nhập, giấy phép.
-\item \claim{IMPL} Không bịa dữ liệu: bản ghi chỉ có ngày thì không gán giờ.
-\item \claim{IMPL} Mỗi dòng giữ raw payload và phiên bản pipeline.
-\item \claim{DEMO} Lệch schema, đơn vị hoặc adjustment thì pipeline dừng.
+\item \claim{IMPL} Giãn request có jitter; exponential backoff.
+\item \claim{IMPL} Giữ chỗ lượt gọi trong DynamoDB, 10.1 s mỗi nguồn, vì limiter cục bộ bị tiến trình thứ hai vượt qua.
+\item \claim{TEST} Ngắt kết nối giả lập: phục hồi 111 s, 0 bản trùng.
+\item \claim{TEST} Restore 2,563 object (214 MB) trong không gian cô lập, tổng 78 s.
 \end{tight}}
 \end{column}
-\begin{column}{0.490\linewidth}
-{\small\bfseries Khi mở rộng}\par\vspace{1mm}
+\begin{column}{0.450\linewidth}
+{\small\bfseries Giới hạn và bước tiếp}\par\vspace{1mm}
 {\footnotesize\begin{tight}
-\item \claim{SCALE} Contract test cho mỗi adapter trên mẫu đã lưu; fail ở build, không phải khi nạp.
-\item \claim{SCALE} Sau khi đổi parser, dựng lại từ raw và kiểm tra khác biệt.
-\item \claim{SCALE} Cách ly trang không parse được; null không bao giờ thành 0.
-\item \claim{SCALE} Schema registry: cột lạ xuất hiện thì cảnh báo.
+\item \claim{LIMIT} Chưa đo số sự kiện bị mất khi ngắt.
+\item \claim{LIMIT} Journal trên bộ nhớ tạm của container.
+\item \claim{LIMIT} 18 alarm, 0 subscriber xác nhận.
+\item \claim{LIMIT} Restore cùng region, không phải DR.
+\item \claim{NEXT} Durable journal, xác nhận cảnh báo, drill khác region.
 \end{tight}}
 \end{column}
 \end{columns}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries “Volume” của PSE EDGE là giá trị giao dịch, không phải số cổ phiếu: 39,967 dòng để NULL.\par}
-\vspace{1.2mm}{\tiny\color{muted}\texttt{spark\_schema.py}; \texttt{final\_data\_verification.json}; \texttt{PROVIDER\_CAPABILITY\_MATRIX.csv}.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Không né quota bằng cách xoay danh tính, key hay IP; chạy chậm lại.\par}
+\vspace{1.2mm}{\tiny\color{muted}\texttt{rate\_limit.py}, \texttt{live/state.py}; biên bản V5; RFC 6585.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 12
 \begin{frame}[t]
-\frametitle{Trùng lặp và định danh: đăng lại không phải là xác nhận}
+\frametitle{Data governance: schema, trùng lặp, định danh, quyền truy cập}
 \vspace{1mm}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.520\linewidth}
-{\small\bfseries Deduplication}\par\vspace{1mm}
+\begin{column}{0.490\linewidth}
+{\small\bfseries Chất lượng dữ liệu}\par\vspace{1mm}
 {\footnotesize\begin{tight}
-\item \claim{IMPL} ID tất định từ provider, URL, thời điểm thấy lần đầu và tiêu đề.
-\item \claim{DEMO} Từ 2,825 còn 2,810 dòng: xoá 15 bản trùng; 1,019 tiêu đề lặp chỉ gắn cờ.
-\item \claim{IMPL} Cùng wire, cùng tác giả hoặc tiêu đề giống từ 0.92 thì không tính là độc lập.
-\item \claim{DEMO} 0 trong 40 sự kiện đạt quy tắc hai nguồn độc lập, nên không sự kiện nào được nâng hạng.
+\item \claim{IMPL} Capability matrix theo provider; ngày không có giờ thì không bịa giờ.
+\item \claim{RUN} Volume PSE EDGE là giá trị giao dịch: 39,967 dòng để NULL.
+\item \claim{RUN} Tin: xoá 15 bản trùng, 1,019 tiêu đề lặp chỉ gắn cờ.
+\item \claim{IMPL} Đăng lại từ cùng wire không tính là nguồn độc lập.
+\item \claim{IMPL} Chỉ có ticker và sàn thì giữ \texttt{UNRESOLVED}.
 \end{tight}}
 \end{column}
-\begin{column}{0.450\linewidth}
-{\small\bfseries Entity resolution}\par\vspace{1mm}
+\begin{column}{0.490\linewidth}
+{\small\bfseries Quyền và kiểm soát}\par\vspace{1mm}
 {\footnotesize\begin{tight}
-\item \claim{DEMO} \texttt{SCC} là Semirara (PSEi) và Siam Cement (SET50).
-\item \claim{IMPL} Chỉ có ticker và sàn thì giữ \texttt{UNRESOLVED}.
-\item \claim{SCALE} Bảng alias có thời hạn hiệu lực và provenance.
-\item \claim{SCALE} Chưa chứng minh được thì đưa vào hàng đợi review.
+\item \claim{RUN} Gặp HTTP 403 thì dừng; không vượt login, CAPTCHA, paywall.
+\item \claim{IMPL} Pipeline tin chỉ giữ metadata và hash.
+\item \claim{IMPL} Ghi tình trạng giấy phép theo nguồn; còn nguồn chưa xác minh.
+\item \claim{LIMIT} \texttt{robots.txt} kiểm tra thủ công; RFC 9309: không phải sự cho phép.
+\item \claim{NEXT} Contract test cho adapter; schema registry.
 \end{tight}}
 \end{column}
 \end{columns}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Không chứng minh được định danh hay tính độc lập thì không gộp và không đếm.\par}
-\vspace{1.2mm}{\tiny\color{muted}Audit pipeline tin v1–v1.6; point-in-time entity candidates; full ASEAN price lake.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Không chứng minh được định danh, độc lập hay quyền dùng thì không gộp, không đếm, không lấy.\par}
+\vspace{1.2mm}{\tiny\color{muted}\texttt{final\_data\_verification.json}; audit news v1.1–v1.6; \texttt{provider\_authorization.py}.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 13
+\section{Đóng góp và kết luận}
 \begin{frame}[t]
-\frametitle{Truy cập và phục hồi: được phép trước, byte kiểm chứng được}
+\frametitle{Đóng góp nghiên cứu: dữ liệu đúng thời điểm và tái lập được}
 \vspace{1mm}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.490\linewidth}
-{\small\bfseries Truy cập}\par\vspace{1mm}
+{\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{\dimexpr 0.250\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.400\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.350\linewidth-2\tabcolsep\relax}@{}}
+\toprule
+\textbf{Bài toán} & \textbf{Cách giải quyết} & \textbf{Kết quả kiểm chứng} \\
+\midrule
+Survivorship và look-ahead bias & Dựng lại thành viên chỉ số theo thời điểm; không coi ticker là định danh & 2,670 khoảng hiệu lực (v7); trường hợp chưa rõ giữ \texttt{UNRESOLVED} \\
+Kết quả có chạy lại được không? & H5: khoá đầu vào, hai cổng kiểm tra & 33 test đạt; 1,135,876 dòng panel khớp \\
+Leakage theo thời gian & ICUE: temporal guard trên file dự báo & 21,106,094 dòng, 0 vi phạm \\
+Bảng số trong báo cáo & Tính lại từ dự báo đã giao & 2,160 giá trị, sai lệch tối đa 1.11e-16 \\
+Đối chiếu dữ liệu lớn & Ledger trên đĩa thay cho dictionary trong RAM & 19.9M và 6.6M dòng; 91/91 đạt \\
+\bottomrule\end{tabular}\par}\vspace{2mm}
 {\footnotesize\begin{tight}
-\item \claim{DEMO} Gặp HTTP 403 thì dừng: không vượt login, CAPTCHA hay paywall.
-\item \claim{IMPL} Chỉ giữ metadata và hash, không giữ nội dung bài.
-\item \claim{IMPL} Tình trạng giấy phép được ghi theo từng nguồn.
-\item \claim{LIMIT} \texttt{robots.txt} được kiểm tra thủ công cho một trang; chưa tự động hoá.
+\item \claim{LIMIT} ICUE kiểm tra lại byte và số từ dự báo đã giao; chưa chạy lại toàn bộ huấn luyện.
 \end{tight}}
-\end{column}
-\begin{column}{0.490\linewidth}
-{\small\bfseries Phục hồi}\par\vspace{1mm}
-{\footnotesize\begin{tight}
-\item \claim{IMPL} Raw batch đặt tên theo content hash, kiểm tra khi ghi và khi đọc lại.
-\item \claim{IMPL} Crawl tiếp tục sẽ bỏ qua mã đã có file chuẩn hoá.
-\item \claim{DEMO} Replay offline cho đúng số dòng và hash.
-\item \claim{IMPL} Lần chạy lỗi được giữ lại, không xoá.
-\end{tight}}
-\end{column}
-\end{columns}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Quyền truy cập đến từ điều khoản của nguồn; robots.txt không phải là sự cho phép (RFC 9309).\par}
-\vspace{1.2mm}{\tiny\color{muted}Audit news v1.6; VNFinLake \texttt{live/archive.py}; \texttt{asean\_eod\_crawler.py}.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Kỷ luật chung: hash đầu vào, manifest mỗi lần chạy, giữ cả lần chạy thất bại.\par}
+\vspace{1.2mm}{\tiny\color{muted}H5 \texttt{execution\_summary.json}; báo cáo xác minh ICUE; báo cáo kiểm tra ledger.\par}\vspace{0.3mm}
 \end{frame}
 
 % ---- slide 14
-\section{Kết luận}
 \begin{frame}[t]
 \frametitle{Kết luận và khai báo sử dụng AI}
 \vspace{1mm}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.520\linewidth}
-{\small\bfseries Nguyên tắc thiết kế}\par\vspace{1mm}
+\begin{column}{0.490\linewidth}
+{\small\bfseries Em mang được gì}\par\vspace{1mm}
 {\footnotesize\begin{tight}
-\item Giữ raw data bất biến và có hash.
-\item Khoá gồm market, entity, thời gian và source.
-\item Phân vùng theo thời gian; prune theo path.
-\item Append bản sửa; publish bằng pointer.
-\item Phân loại mọi lỗi.
-\item Đo trước khi chọn engine.
+\item Thiết kế schema, khoá và ràng buộc.
+\item Pipeline idempotent, có manifest và replay.
+\item Lease, fencing, pointer cho publish an toàn.
+\item Phân loại lỗi và nói rõ giới hạn.
 \end{tight}}
 \end{column}
-\begin{column}{0.450\linewidth}
-{\small\bfseries Thiết kế tôi không chọn}\par\vspace{1mm}
+\begin{column}{0.490\linewidth}
+{\small\bfseries Việc sẽ làm tiếp}\par\vspace{1mm}
 {\footnotesize\begin{tight}
-\item Một bảng mutable vừa point update vừa scan tỷ dòng.
-\item Crawler xoay vòng danh tính để né quota.
-\item Bộ deduplicate xoá luôn bằng chứng.
-\item Cờ “latest” mà mọi truy vấn phải nhớ lọc.
+\item \claim{NEXT} Benchmark năm con số ở slide 8.
+\item \claim{NEXT} Thêm market vào khoá dedupe.
+\item \claim{NEXT} Publish nguyên tử cho lakehouse.
+\item \claim{NEXT} Durable journal và cảnh báo tới người trực.
 \end{tight}}
 \end{column}
 \end{columns}
-\vspace{2mm}{\footnotesize \textbf{Sử dụng AI.} OpenAI Codex và Hermes Agent (DeepSeek) hỗ trợ viết code, tài liệu và soạn slide. Anthropic Claude Code hỗ trợ rà soát nhất quán, đối chiếu số liệu với tài liệu nguồn, viết lại và hiệu đính, dịch sang tiếng Việt và dàn trang. Tôi định hướng nghiên cứu, kiểm tra kết quả và chịu hoàn toàn trách nhiệm.\par}
+\vspace{2mm}{\footnotesize \textbf{Sử dụng AI.} OpenAI Codex và Hermes Agent (DeepSeek) hỗ trợ viết code, tài liệu và soạn slide. Anthropic Claude Code hỗ trợ rà soát, đối chiếu số liệu với nguồn, viết lại, soạn lời thuyết trình, dịch sang tiếng Việt và dàn trang. Em định hướng, kiểm tra kết quả và chịu hoàn toàn trách nhiệm.\par}
 \vskip0pt plus 1filll
-\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Chưa có gì được đo ở mức 1 tỷ dòng; năm phép đo ở slide 8 cần làm trước.\par}
-\vspace{1.2mm}{\tiny\color{muted}Tài liệu PostgreSQL, SQL Server, Spark, Iceberg, AWS S3, DynamoDB; RFC 9309, RFC 6585. Link: \texttt{references/REFERENCES.md}.\par}\vspace{0.3mm}
+\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Đã làm và kiểm chứng ở mức hàng chục triệu dòng; mức 1 tỷ dòng là kế hoạch có phép đo rõ ràng.\par}
+\vspace{1.2mm}{\tiny\color{muted}Tài liệu PostgreSQL, Spark, AWS S3, DynamoDB; RFC 9309, RFC 6585. \texttt{references/REFERENCES.md}.\par}\vspace{0.3mm}
 \end{frame}
 
 \end{document}

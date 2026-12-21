@@ -56,52 +56,48 @@ Format: about 25 minutes of presentation and 20 minutes of questions, at most
 
 ## 3. Main research contributions
 
-1. **A grounded reference architecture for a billion-record table.** The talk
-   derives one store, one control plane and one read model from six implemented
-   systems: a Spark/Parquet lakehouse, an AWS lake ingestion pipeline, a SQLite
-   exact-key ledger, a SQL Server 2025 VN30 database, a news ingestion pipeline
-   and a reproducibility-packaging system. It covers insert, update, delete,
-   query, failure modes and the five numbers to measure before choosing an
-   engine, while stating plainly that no system in evidence has processed one
-   billion rows.
+1. **Implemented data engineering, with evidence.** A Spark/Parquet lakehouse
+   (11.8M rows, 253 symbols, 5 markets), an AWS lake with fenced pointer
+   publication (course project, run on AWS and removed on 2026-12-07), a
+   13-table SQL Server 2025 schema (course project), an exact-key ledger over
+   19.9M rows and reproducibility gates. The billion-record answer extends this
+   work; no system in evidence has processed one billion rows.
 2. **A reliability and compliance model for data acquisition.** An eight-adapter
    provider pipeline with a closed failure taxonomy, timestamp-precision checks,
    deterministic replay, schema capability matrix, auditable deduplication and
    entity-resolution rules; global rate-limit coordination through conditional
    writes; and an explicit compliance position (stop on 403/401, no identity
    rotation, robots/paywall/ToS controls documented rather than automated).
-3. **An honest evidence boundary.** Every quantitative claim is labelled
-   IMPLEMENTED, DEMONSTRATED, LIMIT, SCALE or ASSUMPTION; measured figures come
-   from named artifacts, proposed designs are not presented as benchmarks, and
+3. **An honest evidence boundary.** Claims are labelled implemented, tested, run, limit or next; measured figures come from named artifacts, unbuilt work is marked as such, and
    the failed recall gate (0.778 < 0.80; 0/40 freeze events recovered) and the
    missing robots.txt reader are stated openly.
 4. **A presentation package built for scrutiny.** Fourteen 16:9 frames with
-   consistent evidence labels, embedded Vietnamese speaker notes (about 23–25 minutes, estimated), a technical Q&A preparation, a 19-source
+   consistent evidence labels, a full Vietnamese speaking script embedded as speaker notes (about 25 minutes, estimated), a technical Q&A preparation, a 19-source
    reference list and a detailed evidence summary.
 
 ---
 
 ## 4. Methodology and evidence standard
 
-- **Claim classes.** Every slide marks its claims with one of five labels:
-  `IMPL` (implemented), `DEMO` (demonstrated/measured), `LIMIT` (known limit),
-  `SCALE` (design for billion-record scale) or `ASSUME` (assumption). The
+- **Claim classes.** Slides mark claims with one of five labels:
+  `IMPL` (code exists), `TEST` (tested, with results), `RUN` (executed on real data
+  or infrastructure), `LIMIT` (current limitation) or `NEXT` (not done). The
   definitions and sources are in `evidence/PART2_EVIDENCE_BASE_EN.md`.
 - **Read-only evidence.** All measurements are read-only queries against
   already-existing Parquet/JSON/CSV artifacts from six systems the author owns:
   VSEF lakehouse, PIT, H5, model-decay ledger, VNFinLake, MarketLab VN30, news
   ingestion v1–v1.6 and ICUE. No source system was modified and no experiment
   was re-run for this presentation.
-- **Verification standard.** A claim-check pass re-read 58 headline numbers
-  from their named source artifacts (58/58 matched). Remaining figures were
+- **Verification standard.** A claim-check pass re-read 73 headline claims from their named source
+  artifacts (73/73 matched). Remaining figures were
   verified by reading the named source file. The 19 external references were
   checked against their pages and are listed in `references/REFERENCES.md`.
-- **Talk structure.** Slide 1 states the two questions, assumptions and
-  evidence labels; slide 2 the evidence base; slides 3–8 answer Question 1
-  (architecture, insert, update, delete, query, bottlenecks); slides 9–13 answer
-  Question 2 (acquisition failures, rate limits, source changes, deduplication,
-  access and recovery); slide 14 gives the design rules and the AI-use
-  declaration.
+- **Talk structure.** Slide 1 states the two questions, scope and evidence
+  labels; slide 2 the systems built; slides 3–8 answer Question 1 (schema
+  design, lakehouse pipeline, insert, update and delete, query, bottlenecks and
+  measurement plan); slides 9–12 answer Question 2 (failure classification, the
+  AWS collector, rate limits and recovery, data governance); slides 13–14 cover
+  research contributions, conclusions and AI use.
 
 ---
 
@@ -214,7 +210,7 @@ evidence/       PART2_EVIDENCE_BASE_EN.md   research evidence summary (EN)
                                             the implemented/not-implemented split
                 part1_baseline_sha256.txt   hashes of the eight Part 1 files
                                             pinned for cross-repository checks
-supporting/     TEMIX_Part2_Speaker_Notes.md  per-slide notes in Vietnamese, ~25 min
+supporting/     TEMIX_Part2_Speaker_Notes.md  full Vietnamese speaking script, ~25 min
                 TEMIX_Part2_QA_Prep.md        technical Q&A preparation
 references/     REFERENCES.md             19 cited sources
 candidate_brief/  the official Part 2 brief and the package overview
@@ -226,18 +222,18 @@ speaker notes live there and are embedded in the PPTX notes pane.
 Slide-by-slide structure (English summary of the Vietnamese titles):
 
 1. Billion-row tables and web data acquisition
-2. Evidence base: six systems, none at one billion rows
-3. Architecture: immutable partitions and a small control plane
-4. Insert: stage, sort, write once, make retries safe
-5. Update: append the correction, then move a pointer
-6. Delete: drop the partition, not the rows
-7. Query: prune partitions and keep the venue in the key
-8. Bottlenecks, trade-offs and missing measurements
-9. Acquisition failures are data and must be classified
-10. Rate limits and recovery: pace centrally, state the loss window
-11. Changing sources: one schema, one adapter per source
-12. Duplicates and identity: reprints are not corroboration
-13. Access and recovery: permission first, verifiable bytes
+2. Systems built and verified
+3. Database design: keys and constraints
+4. Lakehouse pipeline
+5. Insert: idempotent reruns
+6. Update and delete: append, then move a pointer
+7. Query: keys, indexes and partitions
+8. Bottlenecks at one billion rows and what to measure
+9. Real crawl results and failure classes
+10. VNFinLake: live collection operated on AWS (removed 2026-12-07)
+11. Rate limits and recovery
+12. Data governance: schema, duplicates, identity, access
+13. Research contributions: point-in-time data and reproducibility
 14. Conclusions and AI use
 
 ---
@@ -259,9 +255,9 @@ Verification status of this package:
 
 - Deck: 14 slides, 16:9, PDF and editable PPTX with notes on 14/14
   slides; every page rendered and inspected.
-- Talk length: about 5,100 estimated spoken Vietnamese syllables, 23–25 minutes
-  at 200–220 syllables per minute (limit about 25 minutes). This is an estimate;
-  it has not been timed aloud.
+- Talk length: a full script of about 4,700 written Vietnamese syllables, roughly
+  5,000 spoken with English terms; about 25 minutes at 200–220 per minute. This
+  is an estimate; it has not been timed aloud.
 - References: 19 sources, listed in `references/REFERENCES.md`.
 - Cross-check: no Part 1 deliverable is included in this repository. The eight
   Part 1 files pinned in `evidence/part1_baseline_sha256.txt` match the current
@@ -293,8 +289,7 @@ redistributed in this repository.
 OpenAI Codex and Hermes Agent (DeepSeek) assisted with code implementation,
 debugging, refactoring, documentation and drafting the slides. Anthropic Claude
 Code assisted with the consistency audit, fact checks against the source
-artifacts, rewriting and language revision, translation of the slides and speaker
-notes into Vietnamese, and layout.
+artifacts, rewriting and language revision, drafting and translation of the Vietnamese slides and speaking script, and layout.
 
 The author directed the problem formulation, methods, analysis and conclusions,
 reviewed and tested the AI-assisted work, and takes full responsibility for it.
@@ -304,6 +299,6 @@ systems whose evidence is cited), Hermes Agent / DeepSeek (read-only review of
 the evidence repositories, documentation lookup, claim checking and drafting of
 this repository) and Claude Code (audit, fact checks, rewriting, Vietnamese translation of the slides and notes, and rebuild of the
 deck and its companion documents). A
-claim-check pass re-read 58 headline numbers from their source artifacts (58/58
+claim-check pass re-read 73 headline claims from their source artifacts (73/73
 matched); the remaining figures were checked by reading the named source file.
 Slide 14 and the speaker notes carry the same declaration.

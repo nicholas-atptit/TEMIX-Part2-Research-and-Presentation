@@ -3,7 +3,7 @@
 Status: FINAL. This is the evidence base behind the 14-slide Part 2 deck; the earlier
 draft header is retained below for provenance. The deck is in `presentation/`;
 speaker notes and Q&A preparation are in `supporting/`. The claim-check script
-re-read 58 headline numbers (58/58 pass) in the working repository.
+re-read 73 headline claims (73/73 pass) in the working repository.
 Evidence was re-read read-only from the source repositories on 2026-12-18; nothing in them was modified.
 Part 1 was corrected only for the seven package-review discrepancies; its published
 `pqos_predictions.csv` is byte-identical to the locked hash and all validated results are unchanged.
@@ -36,7 +36,7 @@ Also verified, used as limitations evidence: VSEF PIT entity resolution leaves c
 - The news pipeline has no robots.txt parser; robots/paywall/ToS compliance was a procedural control recorded in the report. Canonical URL cleaning is whitespace+case only (no tracking-parameter stripping).
 - Coverage is not complete: SET/Bursa 403, GDELT needs a billing project, IDX pre-window needs a licence, PSEi EOD gaps remained. Recall gate failed (0.778 < 0.80) and 0/40 frozen events recovered from Tier-2 archives; that is why no full run was executed.
 
-## 3. Proposed answer — Q1: 1 billion records
+## 3. Answer — Q1: 1 billion records (design beyond measured scale)
 
 **Assumptions to state:** append-mostly fact table (≈1 B rows, ~100–300 B/row → 100–300 GB before compression), natural key ≈ (tenant/market, entity, event_time, source), workload = point/range reads by entity+time, daily batch inserts, rare bulk corrections, occasional per-entity erasure; single primary store with a columnar copy for analytics; exact-once ingest is required. Stated because the answer changes entirely for a pure-OLTP or pure-scan workload.
 
@@ -47,7 +47,7 @@ Also verified, used as limitations evidence: VSEF PIT entity resolution leaves c
 5. **Problems/bottlenecks at scale, by workload.** Write amplification (every secondary index doubles write cost); plan-time and memory growth with thousands of partitions (PostgreSQL docs warn planning gets slower); hot partitions from one tenant or one date; bloat/vacuum, replication and backup windows; DDL and schema change; skew in the entity key. Trade-offs to present explicitly: row-store B-tree (fast point writes/lookups, expensive scans) vs columnar (fast scans, poor row updates); mutable state vs immutable append + compaction; single big node vs distributed (shuffle cost for point lookups, coordination for updates); strong vs eventual consistency (DynamoDB conditional write is cheap for one entity, not for cross-entity invariants).
 6. **What I would do at 1B (concrete, minimal).** Partition by time (month) and tenant; keep hot recent partition row-store, older partitions columnar; ingest into immutable delta files with a content hash, compact on a schedule; move updates/deletes to version columns + partition lifecycle; a read model for analytics; benchmark first: bulk load rate, point-lookup P95, range scan, one-partition rewrite, and erase-by-entity — five numbers that decide the design.
 
-## 4. Proposed answer — Q2: crawling and scraping
+## 4. Answer — Q2: crawling and scraping
 
 1. **Acquisition reliability.** Every failure must be classified, not swallowed. Evidence: VSEF crawl manifest distinguishes success / partial / rate_limited / failed / provider_unavailable / runtime_network_blocked / empty / mapping_missing / not_attempted, plus a network smoke check so "no network" is never reported as "no data". Retries use exponential backoff: the ASEAN crawler on 429, 5xx and network errors (`eod_sources._retry_fetch`), the Vietnam downloader on rate-limit, timeout and connection errors, honouring a wait value in the error text (`vsef_data/rate_limit.py`). At scale: bounded queues, per-host worker pools, circuit breakers, and a completeness report per source rather than a single "done".
 2. **Rate limits.** Client-side pacing in the Vietnam downloader (180 req/min, 0.45 s min interval, jitter) plus server hints. Lesson learned the hard way: a process-local limiter is bypassed by a second collector; VNFinLake moved the reservation into DynamoDB (`ConditionExpression attribute_not_exists(pk) OR next_at<=:now`, ≥10.1 s per source) so cold starts cannot reset it. Respect 429 (RFC 6585) and back off; never rotate identities or use a second key to evade a quota.
@@ -57,26 +57,23 @@ Also verified, used as limitations evidence: VSEF PIT entity resolution leaves c
 6. **Recovery.** Keep raw bytes immutably: content-addressed keys, SHA-256 verified on write and readback, a pending-batch journal, resume by skipping symbols whose normalised file already has full or partial coverage, checkpoints per batch, an explicit durability flag rather than a silent promise (VNFinLake reports `durable_journal=False` when the journal sits on ephemeral Fargate storage), atomic activation by pointer generation, and a deterministic replay path (news v1.1 replay from the frozen snapshot with zero network requests reproduced 2,810 rows and the same SHA-256). Preserve failed runs; never delete evidence to make a rerun clean.
 7. **Observability.** Per-source success, failure reasons, timestamp precision, entity-resolution status, duplicate removal and coverage are the slide-level proof that the pipeline is working; a run manifest with library versions, seeds, checksums and count reconciliation closes the loop (same discipline as the ICUE R1/R2 results and the H5 gates).
 
-## 5. Slide outline (14 slides, ~25 min)
+## 5. Deployment status and implementation details (re-read 2026-12-21)
 
-| # | Slide | Content | Evidence on it |
-|---|---|---|---|
-| 1 | Title | Part 2, two questions, assumptions box, sources/AI disclosure | Brief |
-| 2 | Evidence base | Six systems, six capabilities; "no system has seen 1 B rows" stated | Scale table §1 |
-| 3 | Q1 — shape of the problem | Row anatomy, key, 3 workload classes, what breaks first | Assumptions |
-| 4 | Insert | Batch → sort → load partition; idempotency; 12.1M rebuild in 121 s | Lakehouse run log; MarketLab backfill |
-| 5 | Update | Append + version vs in-place; my "upsert is a full rewrite" limitation | SCD-2 intervals; pointer swap |
-| 6 | Delete | DROP partition vs DELETE vs TTL; erasure across copies | PostgreSQL docs; retention |
-| 7 | Query | Three access paths, covering index, pruning, columnar, keyset paging | MarketLab indexes; Parquet partition pruning |
-| 8 | Bottlenecks & trade-offs | Matrix: point vs scan vs bulk; (row vs column, mutable vs append, node vs cluster) | Bottleneck list §3.5 |
-| 9 | Q1 close | 5 benchmark numbers that decide the design | §3.6 |
-| 10 | Q2 — failure taxonomy | 9 statuses; 403/empty/mapping_missing are different problems | 90-attempt PSEi manifest |
-| 11 | Reliability, rate limits, sharing | Retry/backoff, shared 10.1 s reservation, honest loss window | VNFinLake rate item, journal flag |
-| 12 | Schema + duplicates + entities | Capability matrix, DATE_ONLY/null policies, dedupe audit, syndication, `SCC` collision | News audit; PIT entity resolution |
-| 13 | Access, compliance, recovery | 403 stops, robots, metadata-only, content-addressed raw, deterministic replay | v1.6 report; replay SHA |
-| 14 | Close | 6 rules I would ship; what I would not build; sources | ICUE/H5 discipline |
+- VNFinLake (cloud-computing course project) ran on AWS; its resources were
+  permanently deleted on 2026-12-07 (`docs/VNFINLAKE_SUSPENDED`, shutdown
+  manifest). Latency was measured in one live session on 2026-12-02. The EOD run
+  of 2026-12-04 succeeded in 35.2 min (30 new price rows, 1,792 forecast
+  records). Lease, fencing, restore and reconnect tests ran in isolated space.
+- MarketLab is a database-course project; the repository's commits are the
+  author's, and its handoff document describes a team without naming members.
+  `DailyPrice` PK (DatasetId, StockId, TradeDate); the `ForecastOrigin` migration
+  moves `TargetDate` out of `Prediction`.
+- Lakehouse: logical dedup key (symbol, timeframe, datetime, source); partition
+  columns (market, timeframe, symbol). **The key omits market.** No duplicate
+  groups exist today and `SCC` survives in two markets because the sources
+  differ; this is a latent defect, not yet fixed. 403 partitions, 253 symbols.
 
-Timing guide: 1.5–2 min per slide; Q1 = slides 3–9, Q2 = slides 10–13, buffer 1 min.
+The slide list is in `README.md`.
 
 ## 6. Sources
 

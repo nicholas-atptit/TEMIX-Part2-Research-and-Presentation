@@ -1,5 +1,10 @@
 # TEMIX Phần 2 — Bản tóm tắt tiếng Việt để duyệt trước khi dựng slide
 
+> Cập nhật 21/12/2026: đây là bản tóm tắt bằng chứng viết trước khi dựng slide. Dàn slide hiện hành xem ở
+> `README.md`; lời thuyết trình ở `supporting/TEMIX_Part2_Speaker_Notes.md`. Hai điểm đã cập nhật: VNFinLake đã
+> được gỡ khỏi AWS ngày 07/12/2026; khoá khử trùng của lakehouse là (symbol, timeframe, datetime, source),
+> **chưa có market**.
+
 Trạng thái: BẢN CUỐI (đã dựng Beamer 14 trang; xem `presentation/`).
 Toàn bộ số liệu được đọc lại (chỉ đọc) từ các kho mã cũ ngày 18/12/2026; không sửa bất kỳ kho nào.
 Phần 1 chỉ được sửa bảy điểm lệch do người duyệt nêu; Part 1 `submission/pqos_predictions.csv` giữ nguyên hash
@@ -58,26 +63,9 @@ Bản bằng chứng tiếng Anh chi tiết: `evidence/PART2_EVIDENCE_BASE_EN.md
 6. **Khôi phục.** Giữ byte thô bất biến: khoá theo nội dung, SHA-256 kiểm lúc ghi và đọc lại, journal batch chờ, resume bằng cách bỏ qua mã đã có tệp chuẩn hoá phủ đủ hoặc một phần, checkpoint theo lô, cờ độ bền trung thực thay vì hứa suông (VNFinLake báo `durable_journal=False` khi journal nằm trên đĩa tạm Fargate), kích hoạt atomic bằng thế hệ con trỏ, và đường replay tất định (tin v1.1 replay từ snapshot cố định, 0 request mạng, ra đúng 2.810 dòng và cùng SHA-256). Giữ lại lần chạy hỏng; không xoá bằng chứng để rerun cho sạch.
 7. **Quan sát được.** Thành công/lỗi theo nguồn, lý do lỗi, độ chính xác thời gian, trạng thái phân giải thực thể, lượng trùng đã bỏ và độ phủ là bằng chứng ở mức slide; manifest chạy có phiên bản thư viện, seed, checksum và đối soát số đếm khép vòng (cùng kỷ luật như R1/R2 của ICUE và các cổng H5).
 
-## 5. Dàn slide đề xuất (14 slide, ~25 phút)
+## 5. Dàn slide
 
-| # | Slide | Nội dung | Bằng chứng đưa lên |
-|---|---|---|---|
-| 1 | Mở đầu | Phần 2, hai câu hỏi, hộp giả định, nguồn/công bố AI | Đề bài |
-| 2 | Nền bằng chứng | Sáu hệ thống, sáu năng lực; nói rõ "chưa hệ nào gặp 1 tỷ dòng" | Bảng §1 |
-| 3 | Q1 — dạng bài toán | Cấu trúc một dòng, khoá, 3 lớp tải, thứ gì vỡ trước | Giả định |
-| 4 | Insert | Lô → sắp → nạp theo phân vùng; idempotency; dựng lại 12,1M trong 121 s | Log lakehouse; backfill MarketLab |
-| 5 | Update | Append + phiên bản vs tại chỗ; tự nhận "upsert là viết lại cả bảng" | Khoảng SCD-2; đổi con trỏ |
-| 6 | Delete | DROP phân vùng vs DELETE vs TTL; xoá lan qua các bản sao | Tài liệu PostgreSQL; lưu trữ |
-| 7 | Query | Ba đường truy cập, index bao phủ, tỉa phân vùng, columnar, keyset | Index MarketLab; tỉa phân vùng Parquet |
-| 8 | Nút cổ chai & đánh đổi | Ma trận: điểm vs quét vs bulk; (row vs column, sửa được vs append, một máy vs cụm) | §3.5 |
-| 9 | Chốt Q1 | 5 con số benchmark quyết định thiết kế | §3.6 |
-| 10 | Q2 — phân loại lỗi | 9 trạng thái; 403/rỗng/thiếu mapping là ba vấn đề khác nhau | Manifest PSEi 90 lần thử |
-| 11 | Tin cậy, rate limit, chia sẻ | Retry/backoff, giữ chỗ 10,1 s dùng chung, cửa sổ mất dữ liệu trung thực | VNFinLake; cờ journal |
-| 12 | Schema + trùng + thực thể | Ma trận năng lực, chính sách DATE_ONLY/null, kiểm trùng, syndication, đụng mã `SCC` | Kiểm toán tin; phân giải thực thể PIT |
-| 13 | Truy cập, tuân thủ, khôi phục | 403 là dừng, robots, chỉ metadata, raw theo nội dung, replay tất định | Báo cáo v1.6; SHA replay |
-| 14 | Kết | 6 luật sẽ áp dụng; điều sẽ không xây; nguồn | Kỷ luật ICUE/H5 |
-
-Gợi ý thời lượng: 1,5–2 phút/slide; Q1 = slide 3–9, Q2 = slide 10–13, dư 1 phút.
+Xem `README.md` (mục cấu trúc slide).
 
 ## 6. Nguồn
 
