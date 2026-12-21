@@ -1,4 +1,4 @@
-name: Build revised presentation
+name: Build Vietnamese case study presentation
 on:
   push:
     branches: [revision/presentation-language]
