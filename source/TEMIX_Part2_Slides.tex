@@ -70,7 +70,7 @@
 \vspace{2mm}{\footnotesize Em chia bảng theo tháng. Trong mỗi tháng, bộ ba mã nội bộ, nguồn và ngày giao dịch phải là duy nhất.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Khi tra giá một tháng, hệ thống có thể bỏ qua các tháng còn lại.\par}
-\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, §5.12 và §11.3. Ví dụ SCC từ VSEF.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 3
@@ -83,7 +83,7 @@
 \vspace{2mm}{\footnotesize Em thêm các dòng mới theo từng lô. Nếu khóa đã có, em so giá trước khi quyết định bỏ qua hay kiểm tra lại.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Lô nhỏ dễ chạy lại khi lỗi. Lô quá nhỏ lại tốn nhiều lần gửi và xác nhận.\par}
-\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, §14.4, COPY và INSERT. Ví dụ nhập lại tệp từ MarketLab.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 4
@@ -96,7 +96,7 @@
 \vspace{2mm}{\footnotesize Em kiểm tra giá cũ ngay trong lệnh UPDATE. Nếu không có dòng nào khớp, em đọc lại trước khi sửa.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Khi sửa nhiều dòng, em chia nhỏ giao dịch để giảm thời gian giữ khóa.\par}
-\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, UPDATE, §13.2 và §13.3.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 5
@@ -109,7 +109,7 @@
 \vspace{2mm}{\footnotesize Em kiểm tra phạm vi và bản lưu, rồi tách phân vùng tháng đó khỏi bảng trước khi xóa hẳn.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Tách cả tháng tránh xóa từng dòng, nhưng vẫn cần chọn lúc ít tranh chấp khóa.\par}
-\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, §5.12.2.2 và §24.1.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 6
@@ -122,7 +122,7 @@
 \vspace{2mm}{\footnotesize Em lọc ngày để chọn đúng tháng, rồi thử chỉ mục bắt đầu bằng ngày và so với quét phân vùng.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Mỗi chỉ mục làm tăng dung lượng và chi phí ghi. Em chỉ giữ nếu đo được lợi ích.\par}
-\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, §11.3 và §14.1.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 7
@@ -135,7 +135,7 @@
 \vspace{2mm}{\footnotesize Em đo thời gian chờ khóa, lượng nhật ký ghi và tốc độ ổ đĩa. Khi tải tăng, em thử giảm số lô chạy đồng thời.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Tăng số tiến trình có thể làm cả truy vấn và thao tác ghi chậm hơn.\par}
-\vspace{1.2mm}{\tiny\color{muted}PostgreSQL 17, §14.1, §27.2 và §28.3.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 8
@@ -148,7 +148,7 @@
 \vspace{2mm}{\footnotesize Em đo số dòng ghi mỗi giây, thời gian phản hồi p95 và dung lượng. Sau khi ngắt rồi chạy lại, em kiểm tra dòng thiếu và trùng.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Đây là kế hoạch thử nghiệm. Em chưa đo hiệu năng trên một tỷ dòng.\par}
-\vspace{1.2mm}{\tiny\color{muted}Thiết kế thử nghiệm đề xuất. PostgreSQL 17, EXPLAIN và pg\_stat\_statements.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 9
@@ -162,7 +162,7 @@
 \vspace{2mm}{\footnotesize Em giới hạn tốc độ theo từng nguồn. Gặp HTTP 429, em chờ theo Retry-After nếu có, rồi thử lại với số lần giới hạn.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Nếu nguồn từ chối quyền truy cập, em dừng và kiểm tra quyền với bên cung cấp.\par}
-\vspace{1.2mm}{\tiny\color{muted}RFC 9309, RFC 6585 §4 và RFC 9110 §10.2.3.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 10
@@ -175,7 +175,7 @@
 \vspace{2mm}{\footnotesize Em sẽ kiểm tra lại đường dẫn và xem nguồn còn cung cấp dữ liệu cho mã đó hay không.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Cả 90 lượt đều không có dòng dùng được. Gọi lại cùng một địa chỉ chưa chắc giúp ích.\par}
-\vspace{1.2mm}{\tiny\color{muted}VSEF, báo cáo thu thập giá cuối ngày cho 30 mã thuộc PSEi.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 11
@@ -188,7 +188,7 @@
 \vspace{2mm}{\footnotesize Em kiểm tra các trường bắt buộc trên trang mẫu. Nếu thiếu mã, ngày hoặc giá, em giữ riêng bản lỗi để sửa cách đọc.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries HTTP 200 chỉ cho biết yêu cầu thành công. Em vẫn cần kiểm tra dữ liệu lấy được.\par}
-\vspace{1.2mm}{\tiny\color{muted}Tình huống minh họa. Tài liệu Playwright về locators và auto-waiting.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 12
@@ -201,7 +201,7 @@
 \vspace{2mm}{\footnotesize Em dùng khóa duy nhất khi ghi giá. Nếu phải đọc lại một trang, em so từng dòng với dữ liệu đã lưu.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Một mã đã có dữ liệu vẫn có thể thiếu một số ngày giao dịch.\par}
-\vspace{1.2mm}{\tiny\color{muted}VSEF, cơ chế chạy tiếp của chương trình lấy giá và giới hạn hiện tại.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 13
@@ -214,7 +214,7 @@
 \vspace{2mm}{\footnotesize Em sẽ lấy bù phần IDX bị lỗi khi nguồn hoạt động lại, rồi đối chiếu từng bản ghi theo nguồn và thời gian.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Chạy lại cho cùng kết quả chỉ xác nhận bước xử lý. Dữ liệu đầu vào vẫn có thể thiếu.\par}
-\vspace{1.2mm}{\tiny\color{muted}VSEF, báo cáo thu thập tin v1.1, nhật ký IDX và kết quả chạy lại.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 % ---- slide 14
@@ -229,7 +229,7 @@
 \vspace{2mm}{\footnotesize \textbf{Sử dụng AI.} Codex, Hermes Agent, Claude Code và ChatGPT hỗ trợ viết mã, kiểm tra số liệu, biên tập, dịch và soạn bài trình bày.\par}\vspace{2mm}
 \vskip0pt plus 1filll
 \hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries Em đã kiểm tra các ví dụ thu thập dữ liệu. Phương án một tỷ dòng vẫn cần thử nghiệm.\par}
-\vspace{1.2mm}{\tiny\color{muted}Dự án MarketLab và VSEF. Tài liệu PostgreSQL, RFC và Playwright.\par}\vspace{0.3mm}
+\vspace{4mm}
 \end{frame}
 
 \end{document}

@@ -378,7 +378,7 @@ def build_tex():
         out += [tex_row(r) + r"\vspace{2mm}" for r in slide["rows"]]
         out += [r"\vskip0pt plus 1filll",
                 r"\hrule height 0.4pt\vspace{1.5mm}{\footnotesize\bfseries %s\par}" % tex(slide["takeaway"]),
-                r"\vspace{1.2mm}{\tiny\color{muted}%s\par}\vspace{0.3mm}" % tex(slide["source"]),
+                r"\vspace{4mm}",
                 r"\end{frame}"]
         frames.append("\n".join(out))
     frames.append("\n\\end{document}\n")
@@ -630,9 +630,8 @@ def build_pptx():
                 print(f"   warning: slide {number} content estimated to reach {y:.2f} in")
             rule(slide, 0.6, 6.22, 12.73, 6.22)
             textbox(slide, 0.6, 6.34, 12.1, 0.4, [spec["takeaway"]], 17, bold=True)
-            textbox(slide, 0.6, 6.82, 12.1, 0.22, [spec["source"]], 10, MUTED)
         pptx_footer(slide, number, spec.get("section", ""))
-        slide.notes_slide.notes_text_frame.text = notes[number]
+        slide.notes_slide.notes_text_frame.text = notes[number] + ("\n\nNguồn: " + spec["source"] if "source" in spec else "")
     deck.save(PPTX)
 
 
